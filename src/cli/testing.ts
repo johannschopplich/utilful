@@ -45,10 +45,11 @@ class ProcessExitError extends Error {
   }
 }
 
-export function createCliHarness<T extends ArgsDef>(command: CommandDef<T>, { entry, ...runOptions }: CliHarnessOptions = {}): CliHarness {
-  const entryPath = entry === undefined
-    ? undefined
-    : path.resolve(entry)
+export function createCliHarness<T extends ArgsDef>(
+  command: CommandDef<T>,
+  { entry, ...runOptions }: CliHarnessOptions = {},
+): CliHarness {
+  const entryPath = entry === undefined ? undefined : path.resolve(entry)
 
   return {
     async runCli(argv, options = {}) {
@@ -56,7 +57,9 @@ export function createCliHarness<T extends ArgsDef>(command: CommandDef<T>, { en
       const stderr: string[] = []
       const previousExitCode = process.exitCode
       const previousCwd = process.cwd()
-      const previousEnv = Object.fromEntries(Object.keys(options.env ?? {}).map(name => [name, process.env[name]]))
+      const previousEnv = Object.fromEntries(
+        Object.keys(options.env ?? {}).map((name) => [name, process.env[name]]),
+      )
       process.exitCode = undefined
 
       const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
@@ -68,46 +71,41 @@ export function createCliHarness<T extends ArgsDef>(command: CommandDef<T>, { en
         return true
       })
       // Node's mapping of these methods onto the two streams.
-      const consoleSpies = ([
-        ['log', stdout],
-        ['info', stdout],
-        ['debug', stdout],
-        ['warn', stderr],
-        ['error', stderr],
-      ] as const).map(([method, chunks]) =>
+      const consoleSpies = (
+        [
+          ['log', stdout],
+          ['info', stdout],
+          ['debug', stdout],
+          ['warn', stderr],
+          ['error', stderr],
+        ] as const
+      ).map(([method, chunks]) =>
         vi.spyOn(console, method).mockImplementation((...parts: unknown[]) => {
           chunks.push(`${format(...parts)}\n`)
         }),
       )
       const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code) => {
-        throw new ProcessExitError(typeof code === 'number'
-          ? code
-          : 0)
+        throw new ProcessExitError(typeof code === 'number' ? code : 0)
       })
 
       let exitCode: number
 
       try {
-        if (options.cwd !== undefined)
-          process.chdir(options.cwd)
+        if (options.cwd !== undefined) process.chdir(options.cwd)
         setEnv(options.env ?? {})
 
         await runMain(command, { ...runOptions, argv })
         exitCode = process.exitCode ?? 0
-      }
-      catch (error) {
-        if (!(error instanceof ProcessExitError))
-          throw error
+      } catch (error) {
+        if (!(error instanceof ProcessExitError)) throw error
 
         exitCode = error.exitCode
-      }
-      finally {
+      } finally {
         process.chdir(previousCwd)
         setEnv(previousEnv)
         process.exitCode = previousExitCode
         exitSpy.mockRestore()
-        for (const spy of consoleSpies)
-          spy.mockRestore()
+        for (const spy of consoleSpies) spy.mockRestore()
         stderrSpy.mockRestore()
         stdoutSpy.mockRestore()
       }
@@ -140,12 +138,11 @@ export function createCliHarness<T extends ArgsDef>(command: CommandDef<T>, { en
             // A numeric `code` is the child's exit status; anything else failed to spawn.
             if (spawnError && typeof spawnError.code !== 'number') {
               reject(spawnError)
-            }
-            else {
+            } else {
               resolve({
                 stdout,
                 stderr,
-                exitCode: spawnError ? spawnError.code as number : 0,
+                exitCode: spawnError ? (spawnError.code as number) : 0,
               })
             }
           },
@@ -157,10 +154,8 @@ export function createCliHarness<T extends ArgsDef>(command: CommandDef<T>, { en
 
 function setEnv(env: Record<string, string | undefined>): void {
   for (const [name, value] of Object.entries(env)) {
-    if (value === undefined)
-      delete process.env[name]
-    else
-      process.env[name] = value
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
   }
 }
 
@@ -169,8 +164,7 @@ export function useTemporaryDirectories(prefix = 'cli-test-'): (files?: FileMap)
   const directories: string[] = []
 
   afterEach(() => {
-    while (directories.length > 0)
-      rmSync(directories.pop()!, { recursive: true, force: true })
+    while (directories.length > 0) rmSync(directories.pop()!, { recursive: true, force: true })
   })
 
   return (files: FileMap = {}) => {
@@ -190,9 +184,7 @@ export function useTemporaryDirectories(prefix = 'cli-test-'): (files?: FileMap)
 /** Pipes `input` into stdin until the test finishes; the function it returns restores stdin earlier. */
 export function mockStdin(input: string): () => void {
   // Real stdin hands over bytes, and a strict UTF-8 check depends on getting them.
-  const stream = Readable.from([
-    new TextEncoder().encode(input),
-  ])
+  const stream = Readable.from([new TextEncoder().encode(input)])
   const originalStdin = process.stdin
   const restoreStdin = (): void => {
     Object.defineProperty(process, 'stdin', { value: originalStdin, writable: true })

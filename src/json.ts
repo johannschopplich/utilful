@@ -13,8 +13,7 @@ export function tryParseJSON<T = unknown>(value: unknown): T {
 
   try {
     return JSON.parse(value)
-  }
-  catch {
+  } catch {
     return value as T
   }
 }

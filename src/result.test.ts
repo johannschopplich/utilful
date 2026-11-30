@@ -27,38 +27,32 @@ describe('err', () => {
     expectTypeOf(result).toEqualTypeOf<Err<never, Error>>()
   })
 
-  it('infers \'failed\' as a literal error type', () => {
+  it("infers 'failed' as a literal error type", () => {
     expectTypeOf(err('failed')).toEqualTypeOf<Err<never, 'failed'>>()
   })
 })
 
 describe('ok property', () => {
   it('filtering on ok narrows a Result array to Ok', () => {
-    const results = [
-      ok(1),
-      err('fail'),
-    ] as Result<number, string>[]
-    expectTypeOf(results.filter(result => result.ok)).toEqualTypeOf<Ok<number, string>[]>()
+    const results = [ok(1), err('fail')] as Result<number, string>[]
+    expectTypeOf(results.filter((result) => result.ok)).toEqualTypeOf<Ok<number, string>[]>()
   })
 
   it('filtering on !ok narrows a Result array to Err', () => {
-    const results = [
-      ok(1),
-      err('fail'),
-    ] as Result<number, string>[]
-    expectTypeOf(results.filter(result => !result.ok)).toEqualTypeOf<Err<number, string>[]>()
+    const results = [ok(1), err('fail')] as Result<number, string>[]
+    expectTypeOf(results.filter((result) => !result.ok)).toEqualTypeOf<Err<number, string>[]>()
   })
 })
 
 describe('map', () => {
   it('maps an Ok value to the callback result', () => {
-    const result = ok(2).map(x => String(x * 3))
+    const result = ok(2).map((x) => String(x * 3))
     expect(result.value).toBe('6')
     expectTypeOf(result).toEqualTypeOf<Ok<string, never>>()
   })
 
   it('passes an Err through unchanged', () => {
-    const result = err<number, string>('fail').map(x => x * 3)
+    const result = err<number, string>('fail').map((x) => x * 3)
     expect(result.error).toBe('fail')
     expectTypeOf(result).toEqualTypeOf<Err<number, string>>()
   })
@@ -66,7 +60,7 @@ describe('map', () => {
 
 describe('mapError', () => {
   it('maps an Err error to the callback result', () => {
-    const result = err('fail').mapError(e => new Error(e.toUpperCase()))
+    const result = err('fail').mapError((e) => new Error(e.toUpperCase()))
     expect(result.error).toEqual(new Error('FAIL'))
     expectTypeOf(result).toEqualTypeOf<Err<never, Error>>()
   })
@@ -80,13 +74,13 @@ describe('mapError', () => {
 
 describe('andThen', () => {
   it('returns the Ok from the callback', () => {
-    const result = ok(2).andThen(x => ok(x * 3))
+    const result = ok(2).andThen((x) => ok(x * 3))
     assertOk(result)
     expect(result.value).toBe(6)
   })
 
   it('returns the Err from the callback', () => {
-    const result = ok(2).andThen(x => err(`got ${x}`))
+    const result = ok(2).andThen((x) => err(`got ${x}`))
     assertErr(result)
     expect(result.error).toBe('got 2')
   })
@@ -103,9 +97,7 @@ describe('andThen', () => {
   })
 
   it('infers the error type from the callback', () => {
-    const result = ok(1).andThen(x => x > 0
-      ? ok(x)
-      : err('negative'))
+    const result = ok(1).andThen((x) => (x > 0 ? ok(x) : err('negative')))
     expectTypeOf(result).toEqualTypeOf<Result<number, 'negative'>>()
   })
 })
@@ -168,7 +160,7 @@ describe('unwrapOr', () => {
 describe('match', () => {
   it('returns the ok handler result for an Ok', () => {
     const result = ok(2).match({
-      ok: x => x * 2,
+      ok: (x) => x * 2,
       err: () => 0,
     })
     expect(result).toBe(4)
@@ -177,8 +169,8 @@ describe('match', () => {
 
   it('returns the err handler result for an Err', () => {
     const result = err('oops').match({
-      ok: x => `value: ${x}`,
-      err: e => `error: ${e}`,
+      ok: (x) => `value: ${x}`,
+      err: (e) => `error: ${e}`,
     })
     expect(result).toBe('error: oops')
   })
@@ -223,7 +215,7 @@ describe('chaining', () => {
   it('applies each map to the Ok from toResult', () => {
     const doubledId = toResult(() => JSON.parse('{"id": 42}'))
       .map((data: { id: number }) => data.id)
-      .map(id => id * 2)
+      .map((id) => id * 2)
       .unwrapOr(0)
 
     expect(doubledId).toBe(84)
@@ -232,7 +224,7 @@ describe('chaining', () => {
   it('skips each map on the Err from toResult', () => {
     const doubledId = toResult(() => JSON.parse('{invalid}'))
       .map((data: { id: number }) => data.id)
-      .map(id => id * 2)
+      .map((id) => id * 2)
       .unwrapOr(0)
 
     expect(doubledId).toBe(0)
@@ -243,14 +235,14 @@ describe('unwrapResult', () => {
   it('returns { value, error: undefined } for an Ok', () => {
     const unwrapped = unwrapResult(ok(1))
     expect(unwrapped).toEqual({ value: 1, error: undefined })
-    expectTypeOf(unwrapped).toEqualTypeOf<{ value: number, error: undefined }>()
+    expectTypeOf(unwrapped).toEqualTypeOf<{ value: number; error: undefined }>()
   })
 
   it('returns { value: undefined, error } for an Err', () => {
     const error = new Error('test')
     const unwrapped = unwrapResult(err(error))
     expect(unwrapped).toEqual({ value: undefined, error })
-    expectTypeOf(unwrapped).toEqualTypeOf<{ value: undefined, error: Error }>()
+    expectTypeOf(unwrapped).toEqualTypeOf<{ value: undefined; error: Error }>()
   })
 })
 

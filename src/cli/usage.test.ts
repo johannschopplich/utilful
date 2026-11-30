@@ -6,27 +6,27 @@ import { createCliHarness } from './testing'
 const buildCommand = defineCommand({
   meta: { name: 'build', description: 'Build the entry file' },
   args: {
-    'file': { type: 'positional', description: 'The entry file', required: true },
+    file: { type: 'positional', description: 'The entry file', required: true },
     'out-dir': {
       type: 'string',
       alias: 'd',
       description: 'Output directory',
       default: 'dist',
     },
-    'watch': { type: 'boolean', description: 'Rebuild on change', default: true },
-    'json': { type: 'boolean', description: 'Print JSON', default: false },
-    'token': {
+    watch: { type: 'boolean', description: 'Rebuild on change', default: true },
+    json: { type: 'boolean', description: 'Print JSON', default: false },
+    token: {
       type: 'string',
       description: 'API token',
       required: true,
       valueHint: 'secret',
     },
-    'format': {
+    format: {
       type: 'enum',
       options: ['esm', 'iife'],
       description: 'Bundle format',
     },
-    'target': {
+    target: {
       type: 'enum',
       options: ['node', 'browser'],
       description: 'Runtime',
@@ -131,27 +131,33 @@ describe('usage', () => {
   })
 
   it('lists --verbose last for a command that runs', () => {
-    expect(buildUsage.trimEnd().split('\n').at(-1)).toMatch(/^ +--verbose +Print the stack trace on failure$/)
+    expect(buildUsage.trimEnd().split('\n').at(-1)).toMatch(
+      /^ +--verbose +Print the stack trace on failure$/,
+    )
   })
 
   it('lists --verbose once for a command that spreads commonArgs', async () => {
-    const { runCli: runSpreadCli } = createCliHarness(defineCommand({
-      meta: { name: 'spread' },
-      args: commonArgs,
-      run() {},
-    }))
+    const { runCli: runSpreadCli } = createCliHarness(
+      defineCommand({
+        meta: { name: 'spread' },
+        args: commonArgs,
+        run() {},
+      }),
+    )
     const { stdout } = await runSpreadCli(['--help'])
 
     expect(stdout.match(/--verbose/g)).toHaveLength(1)
   })
 
   it('lists the --verbose a command declares in place of verboseArg', async () => {
-    const { runCli: runOwnCli } = createCliHarness(defineCommand({
-      args: {
-        verbose: { type: 'boolean', description: 'Log every step' },
-      },
-      run() {},
-    }))
+    const { runCli: runOwnCli } = createCliHarness(
+      defineCommand({
+        args: {
+          verbose: { type: 'boolean', description: 'Log every step' },
+        },
+        run() {},
+      }),
+    )
     const { stdout } = await runOwnCli(['--help'])
 
     expect(stdout).toMatch(/^ +--verbose +Log every step$/m)
@@ -163,8 +169,12 @@ describe('usage', () => {
   })
 
   it('starts every description in the same column', () => {
-    const columns = ['Output directory', 'Rebuild on change', 'API token']
-      .map(description => buildUsage.split('\n').find(line => line.includes(description))!.indexOf(description))
+    const columns = ['Output directory', 'Rebuild on change', 'API token'].map((description) =>
+      buildUsage
+        .split('\n')
+        .find((line) => line.includes(description))!
+        .indexOf(description),
+    )
 
     expect(new Set(columns).size).toBe(1)
   })
@@ -172,18 +182,9 @@ describe('usage', () => {
 
 describe('usage of a nested command', () => {
   it.each([
-    [
-      ['catalog', '--help'],
-      'probe catalog check',
-    ],
-    [
-      ['catalog', 'check', '--help'],
-      'probe catalog check covers',
-    ],
-    [
-      ['catalog', 'check', 'covers', '--help'],
-      'probe catalog check covers \\[OPTIONS\\]',
-    ],
+    [['catalog', '--help'], 'probe catalog check'],
+    [['catalog', 'check', '--help'], 'probe catalog check covers'],
+    [['catalog', 'check', 'covers', '--help'], 'probe catalog check covers \\[OPTIONS\\]'],
   ])('names every command walked for %j', async (argv, usageLine) => {
     const { stdout } = await runCli(argv)
 
@@ -215,14 +216,9 @@ describe('usage of a nested command', () => {
   })
 
   it('prints the usage of catalog check covers after an unknown option', async () => {
-    const { stderr } = await runCli([
-      'catalog',
-      'check',
-      'covers',
-      '--bogus',
-    ])
+    const { stderr } = await runCli(['catalog', 'check', 'covers', '--bogus'])
 
-    expect(stderr).toContain('Unknown option \'--bogus\'')
+    expect(stderr).toContain("Unknown option '--bogus'")
     expect(stderr).toMatch(/^USAGE {2}probe catalog check covers \[OPTIONS\]$/m)
   })
 

@@ -44,7 +44,10 @@ export type ParsedArgs<T extends ArgsDef = ArgsDef> = {
     ? string | boolean | undefined
     : T[K] extends { type: 'boolean' }
       ? boolean
-      : OptionalUnless<T[K], T[K] extends { type: 'enum', options: readonly (infer V)[] } ? V : string>
+      : OptionalUnless<
+          T[K],
+          T[K] extends { type: 'enum'; options: readonly (infer V)[] } ? V : string
+        >
 }
 
 type OptionalUnless<D, V> = D extends { default: string } | { required: true } ? V : V | undefined
@@ -77,11 +80,9 @@ export function parseArgs<const T extends ArgsDef>(
       allowPositionals: true,
       allowNegative: true,
     })
-  }
-  catch (error) {
+  } catch (error) {
     // Node appends a hint sentence about `--`, which the usage below the message covers.
-    if (isNodeArgumentError(error))
-      throw new ArgumentError(error.message.split('. ')[0]!)
+    if (isNodeArgumentError(error)) throw new ArgumentError(error.message.split('. ')[0]!)
     throw error
   }
 
@@ -96,15 +97,12 @@ export function parseArgs<const T extends ArgsDef>(
 
     const value = parseResult.values[name]
 
-    if (definition.type === 'enum')
-      assertEnumValue(name, definition, value as string | undefined)
+    if (definition.type === 'enum') assertEnumValue(name, definition, value as string | undefined)
 
-    if (definition.type === 'boolean')
-      args[name] = value ?? false
+    if (definition.type === 'boolean') args[name] = value ?? false
     else if (value === undefined && definition.required === true)
       throw new ArgumentError(`Missing required argument: --${name}`)
-    else
-      args[name] = value
+    else args[name] = value
   }
 
   positionalNames.forEach((name, index) => {
@@ -118,7 +116,9 @@ export function parseArgs<const T extends ArgsDef>(
   })
 
   if (!allowExtraPositionals && parseResult.positionals.length > positionalNames.length)
-    throw new ArgumentError(`Unexpected argument: ${JSON.stringify(parseResult.positionals[positionalNames.length])}`)
+    throw new ArgumentError(
+      `Unexpected argument: ${JSON.stringify(parseResult.positionals[positionalNames.length])}`,
+    )
 
   return args as ParsedArgs<T>
 }
@@ -127,18 +127,13 @@ export function toNodeOptions(argsDef: ArgsDef): Record<string, ParseArgsOptionD
   const options: Record<string, ParseArgsOptionDescriptor> = {}
 
   for (const [name, definition] of Object.entries(argsDef)) {
-    if (definition.type === 'positional')
-      continue
+    if (definition.type === 'positional') continue
 
     const option: ParseArgsOptionDescriptor = {
-      type: definition.type === 'boolean'
-        ? 'boolean'
-        : 'string',
+      type: definition.type === 'boolean' ? 'boolean' : 'string',
     }
-    if (definition.alias !== undefined)
-      option.short = definition.alias
-    if (definition.default !== undefined)
-      option.default = definition.default
+    if (definition.alias !== undefined) option.short = definition.alias
+    if (definition.default !== undefined) option.default = definition.default
     options[name] = option
   }
 
@@ -179,11 +174,9 @@ function joinNegativeValues(argv: readonly string[], argsDef: ArgsDef): string[]
   const optionNamesBySpelling = new Map<string, string>()
 
   for (const [name, definition] of Object.entries(argsDef)) {
-    if (definition.type !== 'string' && definition.type !== 'enum')
-      continue
+    if (definition.type !== 'string' && definition.type !== 'enum') continue
     optionNamesBySpelling.set(`--${name}`, name)
-    if (definition.alias !== undefined)
-      optionNamesBySpelling.set(`-${definition.alias}`, name)
+    if (definition.alias !== undefined) optionNamesBySpelling.set(`-${definition.alias}`, name)
   }
 
   const joinedArguments: string[] = []
@@ -214,12 +207,19 @@ function assertEnumValue(name: string, definition: EnumArgDef, value: string | u
   const options = definition.options.join(', ')
 
   if (definition.default !== undefined && !definition.options.includes(definition.default))
-    throw new Error(`The default of --${name}, ${JSON.stringify(definition.default)}, is not one of: ${options}`)
+    throw new Error(
+      `The default of --${name}, ${JSON.stringify(definition.default)}, is not one of: ${options}`,
+    )
 
   if (value !== undefined && !definition.options.includes(value))
-    throw new ArgumentError(`Invalid value for --${name}: ${JSON.stringify(value)}. Expected one of: ${options}`)
+    throw new ArgumentError(
+      `Invalid value for --${name}: ${JSON.stringify(value)}. Expected one of: ${options}`,
+    )
 }
 
 function isNodeArgumentError(error: unknown): error is Error {
-  return error instanceof Error && String((error as { code?: unknown }).code).startsWith('ERR_PARSE_ARGS')
+  return (
+    error instanceof Error &&
+    String((error as { code?: unknown }).code).startsWith('ERR_PARSE_ARGS')
+  )
 }

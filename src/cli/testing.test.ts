@@ -13,8 +13,7 @@ describe('mockStdin', () => {
   beforeAll(() => {
     try {
       mockStdin('piped')
-    }
-    catch (error) {
+    } catch (error) {
       failureOutsideTest = error
     }
   })
@@ -44,22 +43,26 @@ describe('mockStdin', () => {
 
 describe('runCli', () => {
   it('captures console.info on stdout and console.warn on stderr', async () => {
-    const { runCli } = createCliHarness(defineCommand({
-      run() {
-        console.info('informed')
-        console.warn('warned')
-      },
-    }))
+    const { runCli } = createCliHarness(
+      defineCommand({
+        run() {
+          console.info('informed')
+          console.warn('warned')
+        },
+      }),
+    )
 
     expect(await runCli([])).toMatchObject({ stdout: 'informed\n', stderr: 'warned\n' })
   })
 
   it('formats console.debug arguments onto stdout', async () => {
-    const { runCli } = createCliHarness(defineCommand({
-      run() {
-        console.debug('%s items', 3)
-      },
-    }))
+    const { runCli } = createCliHarness(
+      defineCommand({
+        run() {
+          console.debug('%s items', 3)
+        },
+      }),
+    )
 
     expect((await runCli([])).stdout).toBe('3 items\n')
   })
@@ -69,7 +72,10 @@ describe('runCliProcess', () => {
   const createDirectory = useTemporaryDirectories()
 
   it('resolves a relative entry against process.cwd() at creation, not options.cwd', async () => {
-    const entry = path.relative(process.cwd(), path.join(createDirectory({ 'entry.mjs': 'console.log(\'ran\')' }), 'entry.mjs'))
+    const entry = path.relative(
+      process.cwd(),
+      path.join(createDirectory({ 'entry.mjs': "console.log('ran')" }), 'entry.mjs'),
+    )
     const { runCliProcess } = createCliHarness(defineCommand({}), { entry })
     // Deeper than `process.cwd()`, so the entry's `..` chain can't reach the root.
     const nestedPath = 'nested/'.repeat(process.cwd().split(path.sep).length)
@@ -85,7 +91,9 @@ describe('env', () => {
   const createDirectory = useTemporaryDirectories()
   const printEnv = defineCommand({
     run() {
-      process.stdout.write(`${JSON.stringify({ added: process.env.UTILFUL_ADDED, removed: process.env.UTILFUL_REMOVED })}\n`)
+      process.stdout.write(
+        `${JSON.stringify({ added: process.env.UTILFUL_ADDED, removed: process.env.UTILFUL_REMOVED })}\n`,
+      )
     },
   })
   const { runCli } = createCliHarness(printEnv)
@@ -97,14 +105,21 @@ describe('env', () => {
   it.each([
     [
       'runCli',
-      () => runCli([], {
-        env: { UTILFUL_ADDED: 'yes', UTILFUL_REMOVED: undefined },
-      }),
+      () =>
+        runCli([], {
+          env: { UTILFUL_ADDED: 'yes', UTILFUL_REMOVED: undefined },
+        }),
     ],
     [
       'runCliProcess',
       () => {
-        const entry = path.join(createDirectory({ 'entry.mjs': 'console.log(JSON.stringify({ added: process.env.UTILFUL_ADDED, removed: process.env.UTILFUL_REMOVED }))' }), 'entry.mjs')
+        const entry = path.join(
+          createDirectory({
+            'entry.mjs':
+              'console.log(JSON.stringify({ added: process.env.UTILFUL_ADDED, removed: process.env.UTILFUL_REMOVED }))',
+          }),
+          'entry.mjs',
+        )
         return createCliHarness(printEnv, { entry }).runCliProcess([], {
           env: { UTILFUL_ADDED: 'yes', UTILFUL_REMOVED: undefined },
         })

@@ -4,8 +4,7 @@ export interface ImageSize {
 }
 
 export function getReducedSize(size: ImageSize, maxDimension?: number): ImageSize {
-  if (!maxDimension || Math.max(size.width, size.height) <= maxDimension)
-    return size
+  if (!maxDimension || Math.max(size.width, size.height) <= maxDimension) return size
 
   const ratio = maxDimension / Math.max(size.width, size.height)
 

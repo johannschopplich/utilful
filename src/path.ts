@@ -1,6 +1,13 @@
 // #region Types
 
-export type QueryValue = string | number | boolean | QueryValue[] | Record<string, any> | null | undefined
+export type QueryValue =
+  | string
+  | number
+  | boolean
+  | QueryValue[]
+  | Record<string, any>
+  | null
+  | undefined
 export type QueryObject = Record<string, QueryValue | QueryValue[]>
 
 /** Query parameters as read back from a URL, where a repeated key holds all its values. */
@@ -18,12 +25,9 @@ const URL_SCHEME_RE = /^[a-z][\w+.-]*:\/\//i
  * `//example.com/foo` counts as absolute: its authority follows the leading `//`.
  */
 function getAuthorityStart(path: string): number {
-  if (path.startsWith('//'))
-    return 2
+  if (path.startsWith('//')) return 2
 
-  return URL_SCHEME_RE.test(path)
-    ? path.indexOf('://') + 3
-    : -1
+  return URL_SCHEME_RE.test(path) ? path.indexOf('://') + 3 : -1
 }
 
 // #endregion
@@ -34,24 +38,18 @@ function getAuthorityStart(path: string): number {
  * Removes the leading slash from the given path if it has one.
  */
 export function withoutLeadingSlash(path?: string): string {
-  if (!path)
-    return ''
+  if (!path) return ''
 
-  return path[0] === '/'
-    ? path.slice(1)
-    : path
+  return path[0] === '/' ? path.slice(1) : path
 }
 
 /**
  * Adds a leading slash to the given path if it does not already have one.
  */
 export function withLeadingSlash(path?: string): string {
-  if (!path || path === '/')
-    return '/'
+  if (!path || path === '/') return '/'
 
-  return path[0] === '/'
-    ? path
-    : `/${path}`
+  return path[0] === '/' ? path : `/${path}`
 }
 
 /**
@@ -59,23 +57,19 @@ export function withLeadingSlash(path?: string): string {
  * preserving query strings and hash fragments.
  */
 export function withoutTrailingSlash(path?: string): string {
-  if (!path || path === '/')
-    return '/'
+  if (!path || path === '/') return '/'
 
   // Find where the pathname ends (before ? or #).
   let pathEnd = path.length
   const queryIndex = path.indexOf('?')
   const hashIndex = path.indexOf('#')
 
-  if (queryIndex !== -1)
-    pathEnd = queryIndex
-  if (hashIndex !== -1 && hashIndex < pathEnd)
-    pathEnd = hashIndex
+  if (queryIndex !== -1) pathEnd = queryIndex
+  if (hashIndex !== -1 && hashIndex < pathEnd) pathEnd = hashIndex
 
   if (pathEnd > 0 && path[pathEnd - 1] === '/') {
     // Special case: don't remove the root slash.
-    if (pathEnd === 1)
-      return path
+    if (pathEnd === 1) return path
     return path.slice(0, pathEnd - 1) + path.slice(pathEnd)
   }
 
@@ -87,18 +81,15 @@ export function withoutTrailingSlash(path?: string): string {
  * preserving query strings and hash fragments.
  */
 export function withTrailingSlash(path?: string): string {
-  if (!path || path === '/')
-    return '/'
+  if (!path || path === '/') return '/'
 
   // Find where the pathname ends (before ? or #).
   let pathEnd = path.length
   const queryIndex = path.indexOf('?')
   const hashIndex = path.indexOf('#')
 
-  if (queryIndex !== -1)
-    pathEnd = queryIndex
-  if (hashIndex !== -1 && hashIndex < pathEnd)
-    pathEnd = hashIndex
+  if (queryIndex !== -1) pathEnd = queryIndex
+  if (hashIndex !== -1 && hashIndex < pathEnd) pathEnd = hashIndex
 
   if (pathEnd > 0 && path[pathEnd - 1] === '/') {
     return path
@@ -118,27 +109,23 @@ export function joinURL(...paths: (string | undefined)[]): string {
   let result = ''
 
   for (const path of paths) {
-    if (!path)
-      continue
+    if (!path) continue
 
     if (!result) {
       result = path
       continue
     }
 
-    if (path === '/')
-      continue
+    if (path === '/') continue
 
     const resultHasTrailing = result.at(-1) === '/'
     const pathHasLeading = path[0] === '/'
 
     if (resultHasTrailing && pathHasLeading) {
       result += path.slice(1)
-    }
-    else if (!resultHasTrailing && !pathHasLeading) {
+    } else if (!resultHasTrailing && !pathHasLeading) {
       result += `/${path}`
-    }
-    else {
+    } else {
       result += path
     }
   }
@@ -159,13 +146,18 @@ export function joinURL(...paths: (string | undefined)[]): string {
  * (`//example.com/foo`).
  */
 export function withBase(input = '', base = ''): string {
-  if (!base || base === '/' || getAuthorityStart(input) !== -1)
-    return input
+  if (!base || base === '/' || getAuthorityStart(input) !== -1) return input
 
   const _base = withoutTrailingSlash(base)
 
   // Check whether `input` starts with `base` followed by `/`, `?`, `#`, or the end of the string.
-  if (input.startsWith(_base) && (input.length === _base.length || input[_base.length] === '/' || input[_base.length] === '?' || input[_base.length] === '#'))
+  if (
+    input.startsWith(_base) &&
+    (input.length === _base.length ||
+      input[_base.length] === '/' ||
+      input[_base.length] === '?' ||
+      input[_base.length] === '#')
+  )
     return input
 
   return joinURL(_base, input)
@@ -175,19 +167,22 @@ export function withBase(input = '', base = ''): string {
  * Removes the base path from the input path, if it is present.
  */
 export function withoutBase(input = '', base = ''): string {
-  if (!base || base === '/')
-    return input
+  if (!base || base === '/') return input
 
   const _base = withoutTrailingSlash(base)
 
   // Check whether `input` starts with `base` followed by `/`, `?`, `#`, or the end of the string.
-  if (!input.startsWith(_base) || (input.length !== _base.length && input[_base.length] !== '/' && input[_base.length] !== '?' && input[_base.length] !== '#'))
+  if (
+    !input.startsWith(_base) ||
+    (input.length !== _base.length &&
+      input[_base.length] !== '/' &&
+      input[_base.length] !== '?' &&
+      input[_base.length] !== '#')
+  )
     return input
 
   const trimmed = input.slice(_base.length)
-  return trimmed[0] === '/'
-    ? trimmed
-    : `/${trimmed}`
+  return trimmed[0] === '/' ? trimmed : `/${trimmed}`
 }
 
 // #endregion
@@ -220,8 +215,7 @@ export function getPathname(path = '/'): string {
       }
     }
 
-    if (path[authorityEnd] !== '/')
-      return '/'
+    if (path[authorityEnd] !== '/') return '/'
 
     pathStart = authorityEnd
   }
@@ -230,10 +224,8 @@ export function getPathname(path = '/'): string {
   const queryIndex = path.indexOf('?', pathStart)
   const hashIndex = path.indexOf('#', pathStart)
 
-  if (queryIndex !== -1)
-    pathEnd = queryIndex
-  if (hashIndex !== -1 && hashIndex < pathEnd)
-    pathEnd = hashIndex
+  if (queryIndex !== -1) pathEnd = queryIndex
+  if (hashIndex !== -1 && hashIndex < pathEnd) pathEnd = hashIndex
 
   return path.slice(pathStart, pathEnd) || '/'
 }
@@ -242,8 +234,7 @@ export function getPathname(path = '/'): string {
  * Returns the URL with the given query parameters. If a query parameter is `undefined`, it is omitted.
  */
 export function withQuery(input: string, query?: QueryObject): string {
-  if (!query || Object.keys(query).length === 0)
-    return input
+  if (!query || Object.keys(query).length === 0) return input
 
   // Split off the fragment first, so it cannot be swallowed by the query string.
   const { beforeHash, hash } = splitFragment(input)
@@ -251,13 +242,9 @@ export function withQuery(input: string, query?: QueryObject): string {
   const searchIndex = beforeHash.indexOf('?')
   const hasExistingParams = searchIndex !== -1
 
-  const base = hasExistingParams
-    ? beforeHash.slice(0, searchIndex)
-    : beforeHash
+  const base = hasExistingParams ? beforeHash.slice(0, searchIndex) : beforeHash
   const searchParams = new URLSearchParams(
-    hasExistingParams
-      ? beforeHash.slice(searchIndex + 1)
-      : undefined,
+    hasExistingParams ? beforeHash.slice(searchIndex + 1) : undefined,
   )
 
   for (const [key, value] of Object.entries(query)) {
@@ -267,24 +254,20 @@ export function withQuery(input: string, query?: QueryObject): string {
     }
 
     if (Array.isArray(value)) {
-      if (value.length === 0)
-        continue
+      if (value.length === 0) continue
 
       for (const item of value) {
         if (item !== undefined) {
           searchParams.append(key, normalizeQueryValue(item))
         }
       }
-    }
-    else {
+    } else {
       searchParams.set(key, normalizeQueryValue(value))
     }
   }
 
   const queryString = searchParams.toString()
-  return queryString
-    ? `${base}?${queryString}${hash}`
-    : base + hash
+  return queryString ? `${base}?${queryString}${hash}` : base + hash
 }
 
 /**
@@ -298,8 +281,7 @@ export function getQuery(input: string): ParsedQuery {
   const { beforeHash } = splitFragment(input)
 
   const searchIndex = beforeHash.indexOf('?')
-  if (searchIndex === -1)
-    return {}
+  if (searchIndex === -1) return {}
 
   // A null prototype keeps `__proto__` a normal key and stops inherited members
   // such as `constructor` from passing as an already-seen value.
@@ -308,12 +290,9 @@ export function getQuery(input: string): ParsedQuery {
   for (const [key, value] of new URLSearchParams(beforeHash.slice(searchIndex + 1))) {
     const existingValue = query[key]
 
-    if (existingValue === undefined)
-      query[key] = value
-    else if (Array.isArray(existingValue))
-      existingValue.push(value)
-    else
-      query[key] = [existingValue, value]
+    if (existingValue === undefined) query[key] = value
+    else if (Array.isArray(existingValue)) existingValue.push(value)
+    else query[key] = [existingValue, value]
   }
 
   // Spreading defines own properties instead of assigning them, so `__proto__`
@@ -321,7 +300,7 @@ export function getQuery(input: string): ParsedQuery {
   return { ...query }
 }
 
-function splitFragment(input: string): { beforeHash: string, hash: string } {
+function splitFragment(input: string): { beforeHash: string; hash: string } {
   const hashIndex = input.indexOf('#')
 
   return hashIndex === -1
@@ -333,14 +312,11 @@ function splitFragment(input: string): { beforeHash: string, hash: string } {
 }
 
 function normalizeQueryValue(value: QueryValue): string {
-  if (value === null)
-    return ''
+  if (value === null) return ''
 
-  if (typeof value === 'number' || typeof value === 'boolean')
-    return String(value)
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
 
-  if (typeof value === 'object')
-    return JSON.stringify(value)
+  if (typeof value === 'object') return JSON.stringify(value)
 
   return String(value)
 }

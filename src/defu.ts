@@ -19,15 +19,15 @@ type Nullish = null | undefined | void
  * itself: its `any` value type makes every object type satisfy it, classes and
  * built-ins included.
  */
-type NonPlainObject
-  = | ((...args: any[]) => any)
-    | { [Symbol.iterator]: any }
-    | Date
-    | RegExp
-    | Promise<any>
-    | Error
-    | WeakMap<object, any>
-    | WeakSet<object>
+type NonPlainObject =
+  | ((...args: any[]) => any)
+  | { [Symbol.iterator]: any }
+  | Date
+  | RegExp
+  | Promise<any>
+  | Error
+  | WeakMap<object, any>
+  | WeakSet<object>
 
 /**
  * Deeply merged result type of a source object over a list of defaults.
@@ -45,9 +45,13 @@ type MergedObject<Source, Defaults> = Source extends PlainObject
   ? Defaults extends PlainObject
     ? Source extends Defaults
       ? Source
-      : Omit<Source, keyof Source & keyof Defaults>
-        & Omit<Defaults, keyof Source & keyof Defaults>
-        & { -readonly [Key in keyof Source & keyof Defaults]: MergedValue<Source[Key], Defaults[Key]> }
+      : Omit<Source, keyof Source & keyof Defaults> &
+          Omit<Defaults, keyof Source & keyof Defaults> & {
+            -readonly [Key in keyof Source & keyof Defaults]: MergedValue<
+              Source[Key],
+              Defaults[Key]
+            >
+          }
     : Source
   : Source
 
@@ -74,9 +78,7 @@ export type DefuFn = <Source extends PlainObject, Defaults extends PlainObject[]
 
 // #region Create defu
 
-export function createDefu(
-  merger?: DefuMerger,
-): DefuFn {
+export function createDefu(merger?: DefuMerger): DefuFn {
   return ((source: PlainObject, ...defaults: PlainObject[]) => {
     return defaults.reduce(
       (mergedResult, currentDefaults) => _defu(mergedResult, currentDefaults ?? {}, '', merger),
@@ -118,20 +120,13 @@ function _defu<T extends PlainObject>(
       continue
     }
 
-    const currentNamespace = namespace
-      ? `${namespace}.${key}`
-      : key
+    const currentNamespace = namespace ? `${namespace}.${key}` : key
 
     if (Array.isArray(value) && Array.isArray(result[key])) {
-      result[key] = [
-        ...value,
-        ...result[key],
-      ]
-    }
-    else if (isPlainObject(value) && isPlainObject(result[key])) {
+      result[key] = [...value, ...result[key]]
+    } else if (isPlainObject(value) && isPlainObject(result[key])) {
       result[key] = _defu(value, result[key], currentNamespace, merger)
-    }
-    else {
+    } else {
       result[key] = value
     }
   }
@@ -147,9 +142,9 @@ function isPlainObject(value: unknown): value is PlainObject {
   const prototype = Object.getPrototypeOf(value)
 
   if (
-    prototype !== null
-    && prototype !== Object.prototype
-    && Object.getPrototypeOf(prototype) !== null
+    prototype !== null &&
+    prototype !== Object.prototype &&
+    Object.getPrototypeOf(prototype) !== null
   ) {
     return false
   }

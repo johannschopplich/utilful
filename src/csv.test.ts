@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { createCSV, createCSVAsync, createCSVStream, escapeCSVValue, parseCSV, parseCSVStream } from './csv'
+import {
+  createCSV,
+  createCSVAsync,
+  createCSVStream,
+  escapeCSVValue,
+  parseCSV,
+  parseCSVStream,
+} from './csv'
 
 const people = [
   { name: 'John', age: '30', city: 'New York' },
@@ -9,8 +16,7 @@ const people = [
 
 async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
   const items: T[] = []
-  for await (const item of iterable)
-    items.push(item)
+  for await (const item of iterable) items.push(item)
   return items
 }
 
@@ -24,11 +30,7 @@ describe('escapeCSVValue', () => {
     ['a boolean', true, 'true'],
     ['a bigint', 9007199254740993n, '9007199254740993'],
     // An invalid `Date` is the one date whose string form is the same in every time zone.
-    [
-      'an invalid Date',
-      new Date(Number.NaN),
-      'Invalid Date',
-    ],
+    ['an invalid Date', new Date(Number.NaN), 'Invalid Date'],
   ])('coerces %s to a string without quoting', (_label, value, expected) => {
     expect(escapeCSVValue(value)).toBe(expected)
   })
@@ -39,42 +41,12 @@ describe('escapeCSVValue', () => {
   })
 
   it.each([
-    [
-      'a comma delimiter',
-      { delimiter: ',' },
-      'hello, world',
-      '"hello, world"',
-    ],
-    [
-      'a semicolon delimiter',
-      { delimiter: ';' },
-      'hello; world',
-      '"hello; world"',
-    ],
-    [
-      'quotes',
-      {},
-      'multiple "quotes" here "too"',
-      '"multiple ""quotes"" here ""too"""',
-    ],
-    [
-      'an LF line break',
-      {},
-      'contains\nnewline',
-      '"contains\nnewline"',
-    ],
-    [
-      'a CR line break',
-      {},
-      'contains\rnewline',
-      '"contains\rnewline"',
-    ],
-    [
-      'a delimiter, quotes, and a line break',
-      {},
-      'x,"y",z\nmore',
-      '"x,""y"",z\nmore"',
-    ],
+    ['a comma delimiter', { delimiter: ',' }, 'hello, world', '"hello, world"'],
+    ['a semicolon delimiter', { delimiter: ';' }, 'hello; world', '"hello; world"'],
+    ['quotes', {}, 'multiple "quotes" here "too"', '"multiple ""quotes"" here ""too"""'],
+    ['an LF line break', {}, 'contains\nnewline', '"contains\nnewline"'],
+    ['a CR line break', {}, 'contains\rnewline', '"contains\rnewline"'],
+    ['a delimiter, quotes, and a line break', {}, 'x,"y",z\nmore', '"x,""y"",z\nmore"'],
   ])('quotes a value containing %s', (_label, options, input, expected) => {
     expect(escapeCSVValue(input, options)).toBe(expected)
   })
@@ -87,25 +59,24 @@ describe('escapeCSVValue', () => {
 
 describe('createCSV', () => {
   it('throws RangeError for an empty or multi-character delimiter', () => {
-    expect(() => createCSV(people, ['name', 'age'], { delimiter: '' }))
-      .toThrow(RangeError)
-    expect(() => createCSV(people, ['name', 'age'], { delimiter: '' }))
-      .toThrow('CSV delimiter must be a single character, got ""')
-    expect(() => createCSV(people, ['name', 'age'], { delimiter: ',,' }))
-      .toThrow('CSV delimiter must be a single character, got ",,"')
+    expect(() => createCSV(people, ['name', 'age'], { delimiter: '' })).toThrow(RangeError)
+    expect(() => createCSV(people, ['name', 'age'], { delimiter: '' })).toThrow(
+      'CSV delimiter must be a single character, got ""',
+    )
+    expect(() => createCSV(people, ['name', 'age'], { delimiter: ',,' })).toThrow(
+      'CSV delimiter must be a single character, got ",,"',
+    )
   })
 
   it.each(['"', '\n', '\r'])('throws RangeError for delimiter %j', (delimiter) => {
-    expect(() => createCSV(people, ['name', 'age'], { delimiter }))
-      .toThrow(RangeError)
-    expect(() => createCSV(people, ['name', 'age'], { delimiter }))
-      .toThrow(/must not be a quote or line break/)
+    expect(() => createCSV(people, ['name', 'age'], { delimiter })).toThrow(RangeError)
+    expect(() => createCSV(people, ['name', 'age'], { delimiter })).toThrow(
+      /must not be a quote or line break/,
+    )
   })
 
   it('throws RangeError for an empty delimiter without columns', () => {
-    expect(() => createCSV([
-      { a: 1 },
-    ], [], { delimiter: '' })).toThrow(RangeError)
+    expect(() => createCSV([{ a: 1 }], [], { delimiter: '' })).toThrow(RangeError)
   })
 
   it('writes a header row by default', () => {
@@ -118,7 +89,7 @@ describe('createCSV', () => {
     expect(result).toBe('John,30\nJane,25\nBob,40')
   })
 
-  it('joins fields with delimiter \';\'', () => {
+  it("joins fields with delimiter ';'", () => {
     const result = createCSV(people, ['name', 'age'], { delimiter: ';' })
     expect(result).toBe('name;age\nJohn;30\nJane;25\nBob;40')
   })
@@ -143,9 +114,7 @@ describe('createCSV', () => {
   })
 
   it('returns an empty string for an empty column list', () => {
-    expect(createCSV([
-      { a: 1 },
-    ], [])).toBe('')
+    expect(createCSV([{ a: 1 }], [])).toBe('')
   })
 
   it('writes undefined, null, empty, and missing values as empty fields', () => {
@@ -160,9 +129,7 @@ describe('createCSV', () => {
   })
 
   it('writes a lone empty field as ""', () => {
-    expect(createCSV([
-      { note: '' },
-    ], ['note'])).toBe('note\n""')
+    expect(createCSV([{ note: '' }], ['note'])).toBe('note\n""')
   })
 
   it('omits properties not listed in columns', () => {
@@ -179,14 +146,12 @@ describe('createCSV', () => {
   })
 
   it('quotes column names containing a delimiter or quote', () => {
-    const data = [
-      { 'na,me': 'John', 'a"ge': '30' },
-    ]
+    const data = [{ 'na,me': 'John', 'a"ge': '30' }]
     const result = createCSV(data, ['na,me', 'a"ge'])
     expect(result).toBe('"na,me","a""ge"\nJohn,30')
   })
 
-  it('separates rows with lineEnding \'\\r\\n\'', () => {
+  it("separates rows with lineEnding '\\r\\n'", () => {
     const result = createCSV(people, ['name', 'age'], { lineEnding: '\r\n' })
     expect(result).toBe('name,age\r\nJohn,30\r\nJane,25\r\nBob,40')
   })
@@ -221,19 +186,20 @@ describe('createCSV', () => {
 describe('parseCSV', () => {
   it('throws RangeError for an empty or multi-character delimiter', () => {
     const csv = 'name,age\nJohn,30'
-    expect(() => parseCSV(csv, { delimiter: '' }))
-      .toThrow(RangeError)
-    expect(() => parseCSV(csv, { delimiter: '' }))
-      .toThrow('CSV delimiter must be a single character, got ""')
-    expect(() => parseCSV(csv, { delimiter: ';;' }))
-      .toThrow('CSV delimiter must be a single character, got ";;"')
+    expect(() => parseCSV(csv, { delimiter: '' })).toThrow(RangeError)
+    expect(() => parseCSV(csv, { delimiter: '' })).toThrow(
+      'CSV delimiter must be a single character, got ""',
+    )
+    expect(() => parseCSV(csv, { delimiter: ';;' })).toThrow(
+      'CSV delimiter must be a single character, got ";;"',
+    )
   })
 
   it.each(['"', '\n', '\r'])('throws RangeError for delimiter %j', (delimiter) => {
-    expect(() => parseCSV('name,age\nJohn,30', { delimiter }))
-      .toThrow(RangeError)
-    expect(() => parseCSV('name,age\nJohn,30', { delimiter }))
-      .toThrow(/must not be a quote or line break/)
+    expect(() => parseCSV('name,age\nJohn,30', { delimiter })).toThrow(RangeError)
+    expect(() => parseCSV('name,age\nJohn,30', { delimiter })).toThrow(
+      /must not be a quote or line break/,
+    )
   })
 
   it('parses rows into objects keyed by the header row', () => {
@@ -257,9 +223,7 @@ describe('parseCSV', () => {
   })
 
   it('keeps non-ASCII characters in unquoted values', () => {
-    expect(parseCSV('emoji,word\n😀,café')).toEqual([
-      { emoji: '😀', word: 'café' },
-    ])
+    expect(parseCSV('emoji,word\n😀,café')).toEqual([{ emoji: '😀', word: 'café' }])
   })
 
   it('parses a quoted value containing a delimiter', () => {
@@ -272,9 +236,7 @@ describe('parseCSV', () => {
 
   it('parses a quoted value containing an escaped quote', () => {
     const csv = 'name,quote\n"John ""Johnny"" Doe","He said ""Hello"""'
-    expect(parseCSV(csv)).toEqual([
-      { name: 'John "Johnny" Doe', quote: 'He said "Hello"' },
-    ])
+    expect(parseCSV(csv)).toEqual([{ name: 'John "Johnny" Doe', quote: 'He said "Hello"' }])
   })
 
   it('keeps quotes inside unquoted fields as literal characters', () => {
@@ -353,11 +315,7 @@ describe('parseCSV', () => {
   })
 
   it('parses a lone "" as a row with an empty field', () => {
-    expect(parseCSV('note\n""\n\nx\n""')).toEqual([
-      { note: '' },
-      { note: 'x' },
-      { note: '' },
-    ])
+    expect(parseCSV('note\n""\n\nx\n""')).toEqual([{ note: '' }, { note: 'x' }, { note: '' }])
   })
 
   it('preserves whitespace around unquoted values by default', () => {
@@ -378,27 +336,27 @@ describe('parseCSV', () => {
 
   it('never trims quoted values with trim', () => {
     const csv = 'name,note\n" John ","  keep  "'
-    expect(parseCSV(csv, { trim: true })).toEqual([
-      { name: ' John ', note: '  keep  ' },
-    ])
+    expect(parseCSV(csv, { trim: true })).toEqual([{ name: ' John ', note: '  keep  ' }])
   })
 
   it('throws SyntaxError for a row with extra fields', () => {
     const csv = 'name,age\nJohn,30,Engineer'
     expect(() => parseCSV(csv)).toThrow(SyntaxError)
-    expect(() => parseCSV(csv)).toThrow('CSV row 2 has 1 extra field(s): expected 2 column(s), found 3')
+    expect(() => parseCSV(csv)).toThrow(
+      'CSV row 2 has 1 extra field(s): expected 2 column(s), found 3',
+    )
   })
 
   it('throws SyntaxError for a row with missing fields', () => {
     const csv = 'name,age,city\nJohn,30\nJane,25,Boston'
     expect(() => parseCSV(csv)).toThrow(SyntaxError)
-    expect(() => parseCSV(csv)).toThrow('CSV row 2 has 1 missing field(s): expected 3 column(s), found 2')
+    expect(() => parseCSV(csv)).toThrow(
+      'CSV row 2 has 1 missing field(s): expected 3 column(s), found 2',
+    )
   })
 
   it('ignores a trailing delimiter in a data row', () => {
-    expect(parseCSV('name,age\nJohn,30,')).toEqual([
-      { name: 'John', age: '30' },
-    ])
+    expect(parseCSV('name,age\nJohn,30,')).toEqual([{ name: 'John', age: '30' }])
   })
 
   it('drops extra fields under strict: false', () => {
@@ -428,39 +386,34 @@ describe('parseCSV', () => {
   })
 
   it('throws SyntaxError for a whitespace-only column name with trim', () => {
-    expect(() => parseCSV(' ,age\nJohn,30', { trim: true }))
-      .toThrow(SyntaxError)
-    expect(() => parseCSV(' ,age\nJohn,30', { trim: true }))
-      .toThrow(/CSV header row contains empty column name/)
+    expect(() => parseCSV(' ,age\nJohn,30', { trim: true })).toThrow(SyntaxError)
+    expect(() => parseCSV(' ,age\nJohn,30', { trim: true })).toThrow(
+      /CSV header row contains empty column name/,
+    )
   })
 
   it('keeps a whitespace-only column name by default', () => {
-    expect(parseCSV(' ,age\nJohn,30')).toEqual([
-      { ' ': 'John', 'age': '30' },
-    ])
+    expect(parseCSV(' ,age\nJohn,30')).toEqual([{ ' ': 'John', age: '30' }])
   })
 
   it('strips a leading byte order mark', () => {
     const csv = '\uFEFFname,age\nJohn,30'
-    expect(parseCSV(csv)).toEqual([
-      { name: 'John', age: '30' },
-    ])
+    expect(parseCSV(csv)).toEqual([{ name: 'John', age: '30' }])
   })
 
   it('throws SyntaxError for duplicate column names', () => {
-    expect(() => parseCSV('name,name\nJohn,Doe'))
-      .toThrow(SyntaxError)
-    expect(() => parseCSV('name,name\nJohn,Doe'))
-      .toThrow('CSV header row contains duplicate column name(s): name')
-    expect(() => parseCSV('name,age,name,age\nJohn,30,Doe,31'))
-      .toThrow('CSV header row contains duplicate column name(s): name, age')
+    expect(() => parseCSV('name,name\nJohn,Doe')).toThrow(SyntaxError)
+    expect(() => parseCSV('name,name\nJohn,Doe')).toThrow(
+      'CSV header row contains duplicate column name(s): name',
+    )
+    expect(() => parseCSV('name,age,name,age\nJohn,30,Doe,31')).toThrow(
+      'CSV header row contains duplicate column name(s): name, age',
+    )
   })
 
   it('keeps a whitespace-only row by default', () => {
     const csv = 'name\n   '
-    expect(parseCSV(csv)).toEqual([
-      { name: '   ' },
-    ])
+    expect(parseCSV(csv)).toEqual([{ name: '   ' }])
   })
 
   it('skips whitespace-only rows with trim', () => {
@@ -481,7 +434,9 @@ describe('parseCSV', () => {
 describe('createCSVStream', () => {
   it('yields the header and every row followed by a line ending', async () => {
     const chunks = await collect(createCSVStream(people, ['name', 'age', 'city']))
-    expect(chunks.join('')).toBe('name,age,city\nJohn,30,New York\nJane,25,Boston\nBob,40,Chicago\n')
+    expect(chunks.join('')).toBe(
+      'name,age,city\nJohn,30,New York\nJane,25,Boston\nBob,40,Chicago\n',
+    )
   })
 
   it('writes rows from an async iterable', async () => {
@@ -493,12 +448,14 @@ describe('createCSVStream', () => {
     expect(chunks.join('')).toBe('name,age\nJohn,30\nJane,25\nBob,40\n')
   })
 
-  it('writes quoted rows joined by delimiter \';\' without a header row', async () => {
-    const chunks = await collect(createCSVStream(people, ['name', 'age'], {
-      delimiter: ';',
-      quoteAll: true,
-      addHeader: false,
-    }))
+  it("writes quoted rows joined by delimiter ';' without a header row", async () => {
+    const chunks = await collect(
+      createCSVStream(people, ['name', 'age'], {
+        delimiter: ';',
+        quoteAll: true,
+        addHeader: false,
+      }),
+    )
     expect(chunks.join('')).toBe('"John";"30"\n"Jane";"25"\n"Bob";"40"\n')
   })
 })
@@ -539,19 +496,14 @@ describe('parseCSVStream', () => {
 
   it('unescapes a quote pair split across chunks', async () => {
     const chunks = ['a\n"x"', '"y"']
-    expect(await collect(parseCSVStream(chunks))).toEqual([
-      { a: 'x"y' },
-    ])
+    expect(await collect(parseCSVStream(chunks))).toEqual([{ a: 'x"y' }])
   })
 
   it('yields the same rows at every chunk split point', async () => {
     const csv = 'name,note\r\n"John ""JJ""","line1\nline2"\r\nJane, plain '
 
     for (let splitIndex = 1; splitIndex < csv.length; splitIndex++) {
-      const chunks = [
-        csv.slice(0, splitIndex),
-        csv.slice(splitIndex),
-      ]
+      const chunks = [csv.slice(0, splitIndex), csv.slice(splitIndex)]
       expect(await collect(parseCSVStream(chunks))).toEqual([
         { name: 'John "JJ"', note: 'line1\nline2' },
         { name: 'Jane', note: ' plain ' },
@@ -561,9 +513,7 @@ describe('parseCSVStream', () => {
 
   it('strips a leading byte order mark from the first chunk', async () => {
     const chunks = ['\uFEFFname,age\nJo', 'hn,30']
-    expect(await collect(parseCSVStream(chunks))).toEqual([
-      { name: 'John', age: '30' },
-    ])
+    expect(await collect(parseCSVStream(chunks))).toEqual([{ name: 'John', age: '30' }])
   })
 
   it('reports row 3 for an extra field after CRLF pairs split across chunks', async () => {
@@ -585,7 +535,7 @@ describe('parseCSVStream', () => {
     ])
   })
 
-  it('splits fields on delimiter \';\'', async () => {
+  it("splits fields on delimiter ';'", async () => {
     const chunks = ['name;age\nJohn;30\nJane;25']
     expect(await collect(parseCSVStream(chunks, { delimiter: ';' }))).toEqual([
       { name: 'John', age: '30' },
@@ -595,8 +545,12 @@ describe('parseCSVStream', () => {
 })
 
 describe('round-trip', () => {
-  it('round-trips with a tab delimiter, quoteAll, and lineEnding \'\\r\\n\'', () => {
-    const csv = createCSV(people, ['name', 'age', 'city'], { delimiter: '\t', quoteAll: true, lineEnding: '\r\n' })
+  it("round-trips with a tab delimiter, quoteAll, and lineEnding '\\r\\n'", () => {
+    const csv = createCSV(people, ['name', 'age', 'city'], {
+      delimiter: '\t',
+      quoteAll: true,
+      lineEnding: '\r\n',
+    })
     expect(parseCSV(csv, { delimiter: '\t' })).toEqual(people)
   })
 
@@ -609,9 +563,7 @@ describe('round-trip', () => {
   })
 
   it('round-trips values with leading and trailing whitespace', () => {
-    const data = [
-      { value: '  padded  ' },
-    ]
+    const data = [{ value: '  padded  ' }]
     expect(parseCSV(createCSV(data, ['value']))).toEqual(data)
   })
 
@@ -621,11 +573,7 @@ describe('round-trip', () => {
       { name: 'Jane', note: 'He said "Hi"' },
     ]
     const csv = (await collect(createCSVStream(data, ['name', 'note']))).join('')
-    const chunks = [
-      csv.slice(0, 15),
-      csv.slice(15, 40),
-      csv.slice(40),
-    ]
+    const chunks = [csv.slice(0, 15), csv.slice(15, 40), csv.slice(40)]
     expect(await collect(parseCSVStream(chunks))).toEqual(data)
   })
 })

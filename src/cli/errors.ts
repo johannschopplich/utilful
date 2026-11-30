@@ -21,24 +21,22 @@ export class CliError extends Error {}
 export class ArgumentError extends CliError {}
 
 /** Reports a failure the way the boundary does, for one that outlives `run`, such as a watch rebuild. */
-export function reportFailure(error: unknown, { verbose = false, expectedErrors = [], describe }: ReportOptions = {}): void {
-  const message = error instanceof Error
-    ? describe?.(error) ?? error.message
-    : String(error)
+export function reportFailure(
+  error: unknown,
+  { verbose = false, expectedErrors = [], describe }: ReportOptions = {},
+): void {
+  const message = error instanceof Error ? (describe?.(error) ?? error.message) : String(error)
   const sections = [message]
 
   // A cause often says why an expected failure happened, as `fetch failed` under a cache error.
   const causeChain = formatCauseChain(error, message)
-  if (causeChain)
-    sections.push(causeChain)
+  if (causeChain) sections.push(causeChain)
 
   if ((verbose || !isExpected(error, expectedErrors)) && error instanceof Error) {
-    if (error.stack)
-      sections.push(error.stack)
+    if (error.stack) sections.push(error.stack)
     // A wrapper's stack ends where it wrapped, so the causes' stacks show where the failure began.
     for (const cause of collectCauses(error)) {
-      if (cause.stack)
-        sections.push(`Caused by: ${cause.stack}`)
+      if (cause.stack) sections.push(`Caused by: ${cause.stack}`)
     }
   }
 
@@ -55,11 +53,9 @@ export function reportFailure(error: unknown, { verbose = false, expectedErrors 
  * `ERR_*` error from a Node API is a wrong call and stays a defect.
  */
 function isExpected(error: unknown, expectedErrors: readonly ErrorClass[]): boolean {
-  if (error instanceof CliError)
-    return true
+  if (error instanceof CliError) return true
 
-  if (expectedErrors.some(expectedError => error instanceof expectedError))
-    return true
+  if (expectedErrors.some((expectedError) => error instanceof expectedError)) return true
 
   return error instanceof Error && /^E[A-Z0-9]+$/.test(String((error as { code?: unknown }).code))
 }
@@ -86,9 +82,7 @@ function formatCauseChain(error: unknown, message: string): string {
 function collectCauses(error: unknown): Error[] {
   const causes: Error[] = []
   const seen = new Set<unknown>([error])
-  let current: unknown = error instanceof Error
-    ? error.cause
-    : undefined
+  let current: unknown = error instanceof Error ? error.cause : undefined
 
   while (current instanceof Error && !seen.has(current)) {
     seen.add(current)

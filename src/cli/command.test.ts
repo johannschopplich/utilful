@@ -11,9 +11,9 @@ class ProbeError extends Error {}
 const buildCommand = defineCommand({
   meta: { name: 'build', description: 'Build the entry file' },
   args: {
-    'file': { type: 'positional', description: 'The entry file', required: true },
+    file: { type: 'positional', description: 'The entry file', required: true },
     'out-dir': { type: 'string', alias: 'd', description: 'Output directory' },
-    'watch': { type: 'boolean', description: 'Rebuild on change', default: true },
+    watch: { type: 'boolean', description: 'Rebuild on change', default: true },
   },
   run({ args }) {
     process.stdout.write(`${JSON.stringify(args)}\n`)
@@ -48,9 +48,7 @@ const countCommand = defineCommand({
 
 const { runCli } = createCliHarness(mainCommand, {
   expectedErrors: [ProbeError],
-  describe: error => error instanceof ProbeError
-    ? `Probe: ${error.message}`
-    : undefined,
+  describe: (error) => (error instanceof ProbeError ? `Probe: ${error.message}` : undefined),
 })
 
 const { runCli: runCountCli } = createCliHarness(countCommand)
@@ -123,14 +121,20 @@ describe('error reporting', () => {
   })
 
   it('omits the stack of an error with code ENOENT', async () => {
-    const { stderr } = await reportFor(Object.assign(new Error('ENOENT: no such file or directory'), { code: 'ENOENT' }))
+    const { stderr } = await reportFor(
+      Object.assign(new Error('ENOENT: no such file or directory'), { code: 'ENOENT' }),
+    )
 
     expect(stderr).toContain('ENOENT')
     expect(stderr).not.toMatch(STACK_FRAME)
   })
 
   it('prints the stack of an error with code ERR_INVALID_ARG_TYPE', async () => {
-    const { stderr } = await reportFor(Object.assign(new TypeError('The "path" argument must be of type string'), { code: 'ERR_INVALID_ARG_TYPE' }))
+    const { stderr } = await reportFor(
+      Object.assign(new TypeError('The "path" argument must be of type string'), {
+        code: 'ERR_INVALID_ARG_TYPE',
+      }),
+    )
 
     expect(stderr).toMatch(STACK_FRAME)
   })
@@ -141,19 +145,15 @@ describe('error reporting', () => {
     })
     const { stderr } = await reportFor(new CliError('Cannot read the input', { cause }))
 
-    expect(stderr).toContain('Cannot read the input\n\nCaused by: Error: permission denied\nCaused by: RangeError: mode out of range')
+    expect(stderr).toContain(
+      'Cannot read the input\n\nCaused by: Error: permission denied\nCaused by: RangeError: mode out of range',
+    )
     expect(stderr).not.toMatch(STACK_FRAME)
   })
 
   it.each([
-    [
-      'repeats',
-      (message: string) => message,
-    ],
-    [
-      'quotes',
-      (message: string) => `Cannot parse the options: ${message}`,
-    ],
+    ['repeats', (message: string) => message],
+    ['quotes', (message: string) => `Cannot parse the options: ${message}`],
   ])('leaves out a cause whose message the printed message %s', async (_, wrap) => {
     const cause = new TypeError('Invalid delimiter "x"', {
       cause: new Error('not one of , | \\t'),
@@ -172,13 +172,17 @@ describe('error reporting', () => {
     })
     const { stderr } = await reportFor(new CliError('Cannot create the cache', { cause }))
 
-    expect(stderr).toContain('Caused by: Error: [POST] "https://api.example.com": <no response> fetch failed\nCaused by: Error: connect ECONNREFUSED')
+    expect(stderr).toContain(
+      'Caused by: Error: [POST] "https://api.example.com": <no response> fetch failed\nCaused by: Error: connect ECONNREFUSED',
+    )
   })
 
   it('names a cause without a message by its name', async () => {
-    const { stderr } = await reportFor(new CliError('Cannot read the input', {
-      cause: new DOMException('', 'AbortError'),
-    }))
+    const { stderr } = await reportFor(
+      new CliError('Cannot read the input', {
+        cause: new DOMException('', 'AbortError'),
+      }),
+    )
 
     expect(stderr).toMatch(/Caused by: AbortError$/m)
   })
@@ -245,15 +249,17 @@ describe('version', () => {
   })
 
   it('writes the version of the nearest command that declares one', async () => {
-    const { runCli: runPluginCli } = createCliHarness(defineCommand({
-      meta: { version: '1.2.3' },
-      subCommands: {
-        plugin: defineCommand({
-          meta: { version: '2.0.0' },
-          run() {},
-        }),
-      },
-    }))
+    const { runCli: runPluginCli } = createCliHarness(
+      defineCommand({
+        meta: { version: '1.2.3' },
+        subCommands: {
+          plugin: defineCommand({
+            meta: { version: '2.0.0' },
+            run() {},
+          }),
+        },
+      }),
+    )
 
     const { stdout } = await runPluginCli(['plugin', '--version'])
 
@@ -263,7 +269,7 @@ describe('version', () => {
   it('rejects --version as an unknown option in a tree without a version', async () => {
     const { stderr } = await runCountCli(['a.txt', '--version'])
 
-    expect(stderr).toContain('Unknown option \'--version\'')
+    expect(stderr).toContain("Unknown option '--version'")
   })
 })
 
@@ -271,13 +277,13 @@ describe('dispatch', () => {
   it('passes an --out-dir given before build on to build', async () => {
     const { stdout } = await runCli(['--out-dir', 'out', 'build', 'x.js'])
 
-    expect(JSON.parse(stdout)).toMatchObject({ 'out-dir': 'out', 'file': 'x.js' })
+    expect(JSON.parse(stdout)).toMatchObject({ 'out-dir': 'out', file: 'x.js' })
   })
 
   it('reads fail after --out-dir as its value, not a command', async () => {
     const { stdout } = await runCli(['build', '--out-dir', 'fail', 'x.js'])
 
-    expect(JSON.parse(stdout)).toMatchObject({ 'out-dir': 'fail', 'file': 'x.js' })
+    expect(JSON.parse(stdout)).toMatchObject({ 'out-dir': 'fail', file: 'x.js' })
   })
 
   it('never reads build past -- as a command name', async () => {

@@ -1,6 +1,17 @@
 import type { ParsedQuery, QueryObject } from './path'
 import { describe, expect, it } from 'vitest'
-import { getPathname, getQuery, joinURL, withBase, withLeadingSlash, withoutBase, withoutLeadingSlash, withoutTrailingSlash, withQuery, withTrailingSlash } from './path'
+import {
+  getPathname,
+  getQuery,
+  joinURL,
+  withBase,
+  withLeadingSlash,
+  withoutBase,
+  withoutLeadingSlash,
+  withoutTrailingSlash,
+  withQuery,
+  withTrailingSlash,
+} from './path'
 
 describe('withoutLeadingSlash', () => {
   it.each([
@@ -15,10 +26,7 @@ describe('withoutLeadingSlash', () => {
     expect(withoutLeadingSlash(input)).toBe(out)
   })
 
-  it.each([
-    { input: '' },
-    { input: 'foo' },
-  ])('leaves $input unchanged', ({ input }) => {
+  it.each([{ input: '' }, { input: 'foo' }])('leaves $input unchanged', ({ input }) => {
     expect(withoutLeadingSlash(input)).toBe(input)
   })
 })
@@ -34,13 +42,12 @@ describe('withLeadingSlash', () => {
     expect(withLeadingSlash(input)).toBe(out)
   })
 
-  it.each([
-    { input: '/' },
-    { input: '/foo' },
-    { input: '//foo' },
-  ])('leaves $input unchanged', ({ input }) => {
-    expect(withLeadingSlash(input)).toBe(input)
-  })
+  it.each([{ input: '/' }, { input: '/foo' }, { input: '//foo' }])(
+    'leaves $input unchanged',
+    ({ input }) => {
+      expect(withLeadingSlash(input)).toBe(input)
+    },
+  )
 })
 
 describe('withoutTrailingSlash', () => {
@@ -62,14 +69,12 @@ describe('withoutTrailingSlash', () => {
     expect(withoutTrailingSlash(input)).toBe(out)
   })
 
-  it.each([
-    { input: '/' },
-    { input: 'bar' },
-    { input: 'bar#abc' },
-    { input: 'foo?123' },
-  ])('leaves $input unchanged', ({ input }) => {
-    expect(withoutTrailingSlash(input)).toBe(input)
-  })
+  it.each([{ input: '/' }, { input: 'bar' }, { input: 'bar#abc' }, { input: 'foo?123' }])(
+    'leaves $input unchanged',
+    ({ input }) => {
+      expect(withoutTrailingSlash(input)).toBe(input)
+    },
+  )
 })
 
 describe('withTrailingSlash', () => {
@@ -87,18 +92,16 @@ describe('withTrailingSlash', () => {
     expect(withTrailingSlash(input)).toBe(out)
   })
 
-  it.each([
-    { input: '/' },
-    { input: 'bar/' },
-    { input: 'foo/?123' },
-    { input: 'foo/?123#abc' },
-  ])('leaves $input unchanged', ({ input }) => {
-    expect(withTrailingSlash(input)).toBe(input)
-  })
+  it.each([{ input: '/' }, { input: 'bar/' }, { input: 'foo/?123' }, { input: 'foo/?123#abc' }])(
+    'leaves $input unchanged',
+    ({ input }) => {
+      expect(withTrailingSlash(input)).toBe(input)
+    },
+  )
 })
 
 describe('joinURL', () => {
-  it.each<{ input: (string | undefined)[], out: string }>([
+  it.each<{ input: (string | undefined)[]; out: string }>([
     // Empty or single segment
     { input: [], out: '' },
     {
@@ -271,7 +274,7 @@ describe('getPathname', () => {
 })
 
 describe('withQuery', () => {
-  it.each<{ input: string, query: QueryObject, out: string }>([
+  it.each<{ input: string; query: QueryObject; out: string }>([
     // Merging into existing parameters
     {
       input: '/?test',
@@ -330,7 +333,7 @@ describe('withQuery', () => {
     },
     {
       input: '/',
-      query: { 'a': 'X', 'b[]': [], 'c': 'Y' },
+      query: { a: 'X', 'b[]': [], c: 'Y' },
       out: '/?a=X&c=Y',
     },
     // The fragment stays at the end and never becomes part of the query.
@@ -373,24 +376,24 @@ describe('withQuery', () => {
   })
 
   it('percent-encodes a JSON string value', () => {
-    expect(withQuery('/', { json: '{"test":["content"]}' })).toBe('/?json=%7B%22test%22%3A%5B%22content%22%5D%7D')
+    expect(withQuery('/', { json: '{"test":["content"]}' })).toBe(
+      '/?json=%7B%22test%22%3A%5B%22content%22%5D%7D',
+    )
   })
 
   it('encodes an object value as JSON', () => {
-    expect(withQuery('/', {
-      param: {
-        a: [
-          { obj: 1 },
-          { obj: 2 },
-        ],
-      },
-    }))
-      .toBe('/?param=%7B%22a%22%3A%5B%7B%22obj%22%3A1%7D%2C%7B%22obj%22%3A2%7D%5D%7D')
+    expect(
+      withQuery('/', {
+        param: {
+          a: [{ obj: 1 }, { obj: 2 }],
+        },
+      }),
+    ).toBe('/?param=%7B%22a%22%3A%5B%7B%22obj%22%3A1%7D%2C%7B%22obj%22%3A2%7D%5D%7D')
   })
 })
 
 describe('getQuery', () => {
-  it.each<{ input: string, out: ParsedQuery }>([
+  it.each<{ input: string; out: ParsedQuery }>([
     { input: '/foo', out: {} },
     { input: '/foo?', out: {} },
     {

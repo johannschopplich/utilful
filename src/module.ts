@@ -6,13 +6,15 @@
  * @example
  * const mod = await interopDefault(import('./module.js'))
  */
-export async function interopDefault<T>(m: T | Promise<T>): Promise<T extends { default: infer U } ? U : T> {
+export async function interopDefault<T>(
+  m: T | Promise<T>,
+): Promise<T extends { default: infer U } ? U : T> {
   const resolved = await m
 
   if (
-    resolved != null
-    && (typeof resolved === 'object' || typeof resolved === 'function')
-    && 'default' in resolved
+    resolved != null &&
+    (typeof resolved === 'object' || typeof resolved === 'function') &&
+    'default' in resolved
   ) {
     return (resolved as any).default
   }

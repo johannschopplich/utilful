@@ -101,18 +101,12 @@ export function createCSV<T extends Record<string, unknown>>(
   if (Array.isArray(columnsOrOptions)) {
     columns = columnsOrOptions
     options = maybeOptions
-  }
-  else {
+  } else {
     columns = inferColumns(data)
     options = (columnsOrOptions ?? {}) as CSVCreateOptions
   }
 
-  const {
-    delimiter = COMMA,
-    addHeader = true,
-    quoteAll = false,
-    lineEnding = NEWLINE,
-  } = options
+  const { delimiter = COMMA, addHeader = true, quoteAll = false, lineEnding = NEWLINE } = options
 
   assertValidCSVDelimiter(delimiter)
 
@@ -128,11 +122,11 @@ export function createCSV<T extends Record<string, unknown>>(
       return header
     }
 
-    const bodyLines = data.map(row => encodeCSVRow(row, columns, delimiter, quoteAll))
+    const bodyLines = data.map((row) => encodeCSVRow(row, columns, delimiter, quoteAll))
     return header + lineEnding + bodyLines.join(lineEnding)
   }
 
-  const bodyLines = data.map(row => encodeCSVRow(row, columns, delimiter, quoteAll))
+  const bodyLines = data.map((row) => encodeCSVRow(row, columns, delimiter, quoteAll))
   return bodyLines.join(lineEnding)
 }
 
@@ -162,12 +156,7 @@ export async function* createCSVStream<T extends Record<string, unknown>>(
   columns: readonly (keyof T)[],
   options: CSVCreateOptions = {},
 ): AsyncIterable<string> {
-  const {
-    delimiter = COMMA,
-    addHeader = true,
-    quoteAll = false,
-    lineEnding = NEWLINE,
-  } = options
+  const { delimiter = COMMA, addHeader = true, quoteAll = false, lineEnding = NEWLINE } = options
 
   assertValidCSVDelimiter(delimiter)
 
@@ -205,8 +194,7 @@ export async function createCSVAsync<T extends Record<string, unknown>>(
 ): Promise<string> {
   const chunks: string[] = []
 
-  for await (const chunk of createCSVStream(data, columns, options))
-    chunks.push(chunk)
+  for await (const chunk of createCSVStream(data, columns, options)) chunks.push(chunk)
 
   return chunks.join('')
 }
@@ -221,18 +209,14 @@ function assertValidCSVDelimiter(delimiter: string): void {
   }
 
   if (delimiter === DOUBLE_QUOTE || delimiter === NEWLINE || delimiter === CARRIAGE_RETURN) {
-    throw new RangeError(`CSV delimiter must not be a quote or line break character, got ${JSON.stringify(delimiter)}`)
+    throw new RangeError(
+      `CSV delimiter must not be a quote or line break character, got ${JSON.stringify(delimiter)}`,
+    )
   }
 }
 
-function encodeCSVHeader(
-  columns: readonly string[],
-  delimiter: string,
-  quoteAll: boolean,
-): string {
-  return columns
-    .map(col => escapeCSVValue(col, { delimiter, quoteAll }))
-    .join(delimiter)
+function encodeCSVHeader(columns: readonly string[], delimiter: string, quoteAll: boolean): string {
+  return columns.map((col) => escapeCSVValue(col, { delimiter, quoteAll })).join(delimiter)
 }
 
 function encodeCSVRow<T extends Record<string, unknown>>(
@@ -242,13 +226,11 @@ function encodeCSVRow<T extends Record<string, unknown>>(
   quoteAll: boolean,
 ): string {
   const line = columns
-    .map(key => escapeCSVValue(row[key], { delimiter, quoteAll }))
+    .map((key) => escapeCSVValue(row[key], { delimiter, quoteAll }))
     .join(delimiter)
 
   // A lone empty field is quoted so that it does not read as a blank line.
-  return columns.length === 1 && line === ''
-    ? `${DOUBLE_QUOTE}${DOUBLE_QUOTE}`
-    : line
+  return columns.length === 1 && line === '' ? `${DOUBLE_QUOTE}${DOUBLE_QUOTE}` : line
 }
 
 // #endregion
@@ -276,10 +258,7 @@ export function escapeCSVValue(
     quoteAll?: boolean
   } = {},
 ): string {
-  const {
-    delimiter = COMMA,
-    quoteAll = false,
-  } = options
+  const { delimiter = COMMA, quoteAll = false } = options
 
   if (value == null) {
     return ''
@@ -287,16 +266,15 @@ export function escapeCSVValue(
 
   const coercedValue = String(value)
   const hasQuote = coercedValue.includes(DOUBLE_QUOTE)
-  const requiresQuoting = quoteAll
-    || coercedValue.includes(delimiter)
-    || hasQuote
-    || coercedValue.includes(NEWLINE)
-    || coercedValue.includes(CARRIAGE_RETURN)
+  const requiresQuoting =
+    quoteAll ||
+    coercedValue.includes(delimiter) ||
+    hasQuote ||
+    coercedValue.includes(NEWLINE) ||
+    coercedValue.includes(CARRIAGE_RETURN)
 
   if (requiresQuoting) {
-    const escaped = hasQuote
-      ? coercedValue.replaceAll(DOUBLE_QUOTE, ESCAPED_QUOTE)
-      : coercedValue
+    const escaped = hasQuote ? coercedValue.replaceAll(DOUBLE_QUOTE, ESCAPED_QUOTE) : coercedValue
     return `${DOUBLE_QUOTE}${escaped}${DOUBLE_QUOTE}`
   }
 
@@ -323,10 +301,7 @@ class CSVParserCore<Header extends string> {
   private isAtInputStart = true
   private pendingChunkTail = ''
 
-  constructor(
-    options: CSVParseOptions,
-    onRow: (row: CSVRow<Header>) => void,
-  ) {
+  constructor(options: CSVParseOptions, onRow: (row: CSVRow<Header>) => void) {
     const { delimiter = COMMA, trim = false, strict = true } = options
 
     assertValidCSVDelimiter(delimiter)
@@ -349,9 +324,12 @@ class CSVParserCore<Header extends string> {
     }
 
     let holdbackIndex = pendingText.length
-    while (holdbackIndex > 0 && pendingText[holdbackIndex - 1] === DOUBLE_QUOTE)
-      holdbackIndex--
-    if (holdbackIndex === pendingText.length && holdbackIndex > 0 && pendingText[holdbackIndex - 1] === CARRIAGE_RETURN)
+    while (holdbackIndex > 0 && pendingText[holdbackIndex - 1] === DOUBLE_QUOTE) holdbackIndex--
+    if (
+      holdbackIndex === pendingText.length &&
+      holdbackIndex > 0 &&
+      pendingText[holdbackIndex - 1] === CARRIAGE_RETURN
+    )
       holdbackIndex--
 
     this.pendingChunkTail = pendingText.slice(holdbackIndex)
@@ -380,12 +358,15 @@ class CSVParserCore<Header extends string> {
   private consume(text: string): void {
     for (let i = 0; i < text.length; i++) {
       const character = text[i]
-      const nextCharacter = i + 1 < text.length
-        ? text[i + 1]
-        : ''
+      const nextCharacter = i + 1 < text.length ? text[i + 1] : ''
 
       // Skip whitespace after a closing quote until the delimiter or newline, unless the whitespace character is itself the delimiter.
-      if (this.isFieldQuoted && !this.inQuotes && character !== this.delimiter && (character === SPACE || character === TAB)) {
+      if (
+        this.isFieldQuoted &&
+        !this.inQuotes &&
+        character !== this.delimiter &&
+        (character === SPACE || character === TAB)
+      ) {
         continue
       }
 
@@ -394,41 +375,34 @@ class CSVParserCore<Header extends string> {
         if (this.currentField.length === 0 && !this.inQuotes) {
           this.inQuotes = true
           this.isFieldQuoted = true
-        }
-        else if (this.inQuotes && nextCharacter === DOUBLE_QUOTE) {
+        } else if (this.inQuotes && nextCharacter === DOUBLE_QUOTE) {
           // An escaped quote inside a quoted field.
           this.currentField += DOUBLE_QUOTE
           i++ // Skip the next quote.
-        }
-        else if (this.inQuotes) {
+        } else if (this.inQuotes) {
           this.inQuotes = false
-        }
-        else {
+        } else {
           // A quote in the middle of an unquoted field is kept as a literal character.
           this.currentField += character
         }
-      }
-      else if (character === this.delimiter && !this.inQuotes) {
+      } else if (character === this.delimiter && !this.inQuotes) {
         this.appendField()
-      }
-      else if ((character === NEWLINE || character === CARRIAGE_RETURN) && !this.inQuotes) {
+      } else if ((character === NEWLINE || character === CARRIAGE_RETURN) && !this.inQuotes) {
         // Skip CRLF pairs.
         if (character === CARRIAGE_RETURN && nextCharacter === NEWLINE) {
           i++
         }
 
         this.appendRow()
-      }
-      else {
+      } else {
         this.currentField += character
       }
     }
   }
 
   private appendField(): void {
-    const fieldValue = this.trim && !this.isFieldQuoted
-      ? this.currentField.trim()
-      : this.currentField
+    const fieldValue =
+      this.trim && !this.isFieldQuoted ? this.currentField.trim() : this.currentField
     this.currentRow.push(fieldValue)
     this.currentField = ''
     this.isFieldQuoted = false
@@ -440,8 +414,7 @@ class CSVParserCore<Header extends string> {
 
     if (this.headers) {
       this.processDataRow(this.currentRow, this.headers, isLastFieldQuoted)
-    }
-    else {
+    } else {
       this.processHeaderRow(this.currentRow)
     }
 
@@ -451,10 +424,8 @@ class CSVParserCore<Header extends string> {
 
   private processHeaderRow(headers: string[]): void {
     const emptyHeaderPositions = headers
-      .map((header, index) => (header.length === 0
-        ? index + 1
-        : -1))
-      .filter(position => position > 0)
+      .map((header, index) => (header.length === 0 ? index + 1 : -1))
+      .filter((position) => position > 0)
 
     if (emptyHeaderPositions.length > 0) {
       throw new SyntaxError(
@@ -465,8 +436,7 @@ class CSVParserCore<Header extends string> {
     const seenHeaderNames = new Set<string>()
     const duplicateHeaderNames = new Set<string>()
     for (const header of headers) {
-      if (seenHeaderNames.has(header))
-        duplicateHeaderNames.add(header)
+      if (seenHeaderNames.has(header)) duplicateHeaderNames.add(header)
       else seenHeaderNames.add(header)
     }
 
@@ -479,7 +449,11 @@ class CSVParserCore<Header extends string> {
     this.headers = headers as Header[]
   }
 
-  private processDataRow(fieldValues: string[], headers: Header[], isLastFieldQuoted: boolean): void {
+  private processDataRow(
+    fieldValues: string[],
+    headers: Header[],
+    isLastFieldQuoted: boolean,
+  ): void {
     // Skip blank lines.
     if (fieldValues.length === 1 && fieldValues[0]!.length === 0 && !isLastFieldQuoted) {
       return
@@ -489,21 +463,20 @@ class CSVParserCore<Header extends string> {
       if (fieldValues.length > headers.length) {
         // Tolerate empty overflow fields, e.g. from a trailing delimiter.
         const overflowFieldValues = fieldValues.slice(headers.length)
-        if (overflowFieldValues.some(fieldValue => fieldValue.length > 0)) {
+        if (overflowFieldValues.some((fieldValue) => fieldValue.length > 0)) {
           throw new SyntaxError(
             `CSV row ${this.currentRowNumber} has ${fieldValues.length - headers.length} extra field(s): expected ${headers.length} column(s), found ${fieldValues.length}`,
           )
         }
-      }
-      else if (fieldValues.length < headers.length) {
+      } else if (fieldValues.length < headers.length) {
         throw new SyntaxError(
           `CSV row ${this.currentRowNumber} has ${headers.length - fieldValues.length} missing field(s): expected ${headers.length} column(s), found ${fieldValues.length}`,
         )
       }
     }
 
-    const rowEntries = headers.map((header, columnIndex) =>
-      [header, fieldValues[columnIndex] ?? ''] as [Header, string],
+    const rowEntries = headers.map(
+      (header, columnIndex) => [header, fieldValues[columnIndex] ?? ''] as [Header, string],
     )
     this.onRow(Object.fromEntries(rowEntries) as CSVRow<Header>)
   }
@@ -536,8 +509,7 @@ export function parseCSV<Header extends string>(
   csv?: string | null | undefined,
   options: CSVParseOptions = {},
 ): CSVRow<Header>[] {
-  if (!csv?.trim())
-    return []
+  if (!csv?.trim()) return []
 
   const rows: CSVRow<Header>[] = []
   const parser = new CSVParserCore<Header>(options, (row) => {
@@ -603,8 +575,7 @@ function inferColumns<T extends Record<string, unknown>>(rows: readonly T[]): (k
   for (const row of rows) {
     if (row && typeof row === 'object') {
       for (const columnName of Object.keys(row)) {
-        if (seenColumns.has(columnName))
-          continue
+        if (seenColumns.has(columnName)) continue
 
         seenColumns.add(columnName)
         columns.push(columnName)

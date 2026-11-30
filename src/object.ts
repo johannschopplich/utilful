@@ -29,7 +29,9 @@ export function memoize<T>(getter: () => T): { value: T } {
 /**
  * Wraps `Object.keys` with a stricter return type.
  */
-export function objectKeys<T extends Record<any, any>>(obj: T): Array<`${Extract<keyof T, string | number>}`> {
+export function objectKeys<T extends Record<any, any>>(
+  obj: T,
+): Array<`${Extract<keyof T, string | number>}`> {
   return Object.keys(obj) as Array<`${Extract<keyof T, string | number>}`>
 }
 
@@ -70,8 +72,7 @@ function applyToNestedValue(
     for (const element of value) {
       applyToNestedValue(element, callback)
     }
-  }
-  else if (isObject(value)) {
+  } else if (isObject(value)) {
     deepApply(value, callback)
   }
 }

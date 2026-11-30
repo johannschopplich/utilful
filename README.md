@@ -69,19 +69,19 @@ import type { CommandDef } from 'utilful/cli'
 import { CliError, defineCommand } from 'utilful/cli'
 
 const buildArgs = {
-  'file': { type: 'positional', description: 'Entry file', required: true }, // string
+  file: { type: 'positional', description: 'Entry file', required: true }, // string
   'out-dir': {
     type: 'string',
     alias: 'd',
     description: 'Output directory',
-    valueHint: 'path'
+    valueHint: 'path',
   }, // string | undefined
-  'format': {
+  format: {
     type: 'enum',
     options: ['esm', 'iife'],
-    default: 'esm'
+    default: 'esm',
   }, // 'esm' | 'iife'
-  'watch': { type: 'boolean', alias: 'w', description: 'Rebuild on change' }, // boolean, --no-watch turns it off
+  watch: { type: 'boolean', alias: 'w', description: 'Rebuild on change' }, // boolean, --no-watch turns it off
 } as const
 
 export const build: CommandDef<typeof buildArgs> = defineCommand({
@@ -107,7 +107,7 @@ const main = defineCommand({
 })
 
 void runMain(main, {
-  expectedErrors: [MyLibraryError]
+  expectedErrors: [MyLibraryError],
 }) // Reported like a `CliError`
 ```
 
@@ -135,7 +135,7 @@ const createDirectory = useTemporaryDirectories()
 it('rejects an unknown option', async () => {
   const { stderr, exitCode } = await runCli(['build', 'x.js', '--typo'])
 
-  expect(stderr).toContain('Unknown option \'--typo\'')
+  expect(stderr).toContain("Unknown option '--typo'")
   expect(exitCode).toBe(1)
 })
 ```
@@ -162,13 +162,13 @@ interface CSVCreateOptions {
 declare function createCSV<T extends Record<string, unknown>>(
   data: readonly T[],
   columns: readonly (keyof T)[],
-  options?: CSVCreateOptions
+  options?: CSVCreateOptions,
 ): string
 
 // With automatic column inference
 declare function createCSV<T extends Record<string, unknown>>(
   data: readonly T[],
-  options?: CSVCreateOptions
+  options?: CSVCreateOptions,
 ): string
 ```
 
@@ -177,7 +177,7 @@ declare function createCSV<T extends Record<string, unknown>>(
 ```ts
 const data = [
   { name: 'John', age: '30', city: 'New York' },
-  { name: 'Jane', age: '25', city: 'Boston' }
+  { name: 'Jane', age: '25', city: 'Boston' },
 ]
 
 // Only include 'name' and 'age' columns
@@ -195,7 +195,7 @@ Without `columns`, `createCSV` collects the keys of all rows in first-seen order
 const rows = [
   { name: 'John', age: '30' },
   { name: 'Jane', city: 'Boston' },
-  { name: 'Bob', age: '40', city: 'Chicago' }
+  { name: 'Bob', age: '40', city: 'Chicago' },
 ]
 
 // All columns are automatically detected: name, age, city
@@ -230,7 +230,7 @@ interface CSVParseOptions {
 
 declare function parseCSV<Header extends string>(
   csv?: string | null | undefined,
-  options?: CSVParseOptions
+  options?: CSVParseOptions,
 ): CSVRow<Header>[]
 ```
 
@@ -264,7 +264,7 @@ Unlike `createCSV`, `columns` is required here: inferring them would mean readin
 declare function createCSVStream<T extends Record<string, unknown>>(
   data: AsyncIterable<T> | Iterable<T>,
   columns: readonly (keyof T)[],
-  options?: CSVCreateOptions
+  options?: CSVCreateOptions,
 ): AsyncIterable<string>
 ```
 
@@ -284,7 +284,7 @@ Collects the chunks of `createCSVStream` into a single string. Unlike `createCSV
 declare function createCSVAsync<T extends Record<string, unknown>>(
   data: AsyncIterable<T> | Iterable<T>,
   columns: readonly (keyof T)[],
-  options?: CSVCreateOptions
+  options?: CSVCreateOptions,
 ): Promise<string>
 ```
 
@@ -295,7 +295,7 @@ Parses CSV data from an iterable or async iterable of string chunks, yielding ro
 ```ts
 declare function parseCSVStream<Header extends string>(
   chunks: AsyncIterable<string> | Iterable<string>,
-  options?: CSVParseOptions
+  options?: CSVParseOptions,
 ): AsyncIterable<CSVRow<Header>>
 ```
 
@@ -321,7 +321,7 @@ declare function escapeCSVValue(
     delimiter?: string
     /** @default false */
     quoteAll?: boolean
-  }
+  },
 ): string
 ```
 
@@ -345,7 +345,7 @@ The function replaces `null` and `undefined` values in the source with defaults,
 ```ts
 declare function defu<
   Source extends Record<PropertyKey, any>,
-  Defaults extends Record<PropertyKey, any>[]
+  Defaults extends Record<PropertyKey, any>[],
 >(source: Source, ...defaults: Defaults): Defu<Source, Defaults>
 ```
 
@@ -364,13 +364,13 @@ import { defu } from 'utilful'
 const result = defu(
   {
     a: 1,
-    b: { x: 1 }
+    b: { x: 1 },
   },
   {
     a: 2,
     b: { y: 2 },
-    c: 3
-  }
+    c: 3,
+  },
 )
 // Result: { a: 1, b: { x: 1, y: 2 }, c: 3 }
 ```
@@ -427,7 +427,7 @@ interface Events {
 const emitter = createEmitter<Events>()
 
 // Listen to an event
-emitter.on('foo', e => console.log('foo', e))
+emitter.on('foo', (e) => console.log('foo', e))
 
 // Listen to all events
 emitter.on('*', (type, e) => console.log(type, e))
@@ -510,9 +510,13 @@ declare function tryParseJSON<T = unknown>(value: unknown): T
 Resolves a module, or a promise of one, to its `default` export, or to the module itself if it has none.
 
 ```ts
-declare function interopDefault<T>(m: T | Promise<T>): Promise<T extends {
-  default: infer U
-} ? U : T>
+declare function interopDefault<T>(m: T | Promise<T>): Promise<
+  T extends {
+    default: infer U
+  }
+    ? U
+    : T
+>
 ```
 
 **Example:**
@@ -550,7 +554,9 @@ console.log(myValue.value) // Returns the cached value
 Strictly typed `Object.keys`.
 
 ```ts
-declare function objectKeys<T extends Record<any, any>>(obj: T): Array<`${Extract<keyof T, string | number>}`>
+declare function objectKeys<T extends Record<any, any>>(
+  obj: T,
+): Array<`${Extract<keyof T, string | number>}`>
 ```
 
 #### `objectEntries`
@@ -570,7 +576,7 @@ The callback also fires for nested objects, so `item` is whichever object the pa
 ```ts
 declare function deepApply<T extends Record<any, any>>(
   data: T,
-  callback: (item: Record<string, any>, key: string, value: any) => void
+  callback: (item: Record<string, any>, key: string, value: any) => void,
 ): void
 ```
 
@@ -676,7 +682,7 @@ declare function withQuery(input: string, query?: QueryObject): string
 ```ts
 withQuery('/api/users', {
   page: 2,
-  tags: ['a', 'b']
+  tags: ['a', 'b'],
 }) // '/api/users?page=2&tags=a&tags=b'
 withQuery('/api/users#list', { page: 2 }) // '/api/users?page=2#list'
 withQuery('/api/users?page=2', { page: undefined }) // '/api/users'
@@ -722,10 +728,8 @@ function divide(a: number, b: number) {
 }
 
 const result = divide(10, 2)
-if (result.ok)
-  console.log('Result:', result.value)
-else
-  console.error('Error:', result.error)
+if (result.ok) console.log('Result:', result.value)
+else console.error('Error:', result.error)
 ```
 
 **Fluent chaining:**
@@ -734,8 +738,8 @@ else
 import { toResult } from 'utilful'
 
 const name = toResult(() => JSON.parse(jsonString))
-  .map(data => data.user)
-  .map(user => user.name)
+  .map((data) => data.user)
+  .map((user) => user.name)
   .unwrapOr('Anonymous') // Fallback only for invalid JSON – a throw inside `map` is not caught
 ```
 
@@ -761,8 +765,8 @@ declare function err<T = never, E = unknown>(error: E): Err<T, E>
 Transforms the success value. No-op on `Err`.
 
 ```ts
-ok(2).map(x => x * 3) // Ok(6)
-err('fail').map(x => x * 3) // Err('fail')
+ok(2).map((x) => x * 3) // Ok(6)
+err('fail').map((x) => x * 3) // Err('fail')
 ```
 
 #### `Result.mapError`
@@ -770,8 +774,8 @@ err('fail').map(x => x * 3) // Err('fail')
 Transforms the error value. No-op on `Ok`.
 
 ```ts
-err('fail').mapError(e => e.toUpperCase()) // Err('FAIL')
-ok<number, string>(42).mapError(e => e.toUpperCase()) // Ok(42)
+err('fail').mapError((e) => e.toUpperCase()) // Err('FAIL')
+ok<number, string>(42).mapError((e) => e.toUpperCase()) // Ok(42)
 ```
 
 #### `Result.andThen`
@@ -779,10 +783,8 @@ ok<number, string>(42).mapError(e => e.toUpperCase()) // Ok(42)
 Chains a function that returns a `Result`. Useful for composing fallible operations.
 
 ```ts
-ok(2).andThen(x => x > 0
-  ? ok(x)
-  : err('negative')) // Ok(2)
-err('fail').andThen(x => ok(x * 2)) // Err('fail') – short-circuits
+ok(2).andThen((x) => (x > 0 ? ok(x) : err('negative'))) // Ok(2)
+err('fail').andThen((x) => ok(x * 2)) // Err('fail') – short-circuits
 ```
 
 #### `Result.unwrap`
@@ -820,8 +822,8 @@ Pattern matches on the result.
 
 ```ts
 result.match({
-  ok: value => `Success: ${value}`,
-  err: error => `Error: ${error}`,
+  ok: (value) => `Success: ${value}`,
+  err: (error) => `Error: ${error}`,
 })
 ```
 
@@ -851,9 +853,11 @@ const fetchResult = await toResult(fetch('https://api.example.com'))
 Converts a `Result` to a plain object with `value` and `error` properties.
 
 ```ts
-declare function unwrapResult<T, E>(result: Ok<T, E>): { value: T, error: undefined }
-declare function unwrapResult<T, E>(result: Err<T, E>): { value: undefined, error: E }
-declare function unwrapResult<T, E>(result: Result<T, E>): { value: T, error: undefined } | { value: undefined, error: E }
+declare function unwrapResult<T, E>(result: Ok<T, E>): { value: T; error: undefined }
+declare function unwrapResult<T, E>(result: Err<T, E>): { value: undefined; error: E }
+declare function unwrapResult<T, E>(
+  result: Result<T, E>,
+): { value: T; error: undefined } | { value: undefined; error: E }
 ```
 
 #### `tryCatch`
@@ -861,8 +865,12 @@ declare function unwrapResult<T, E>(result: Result<T, E>): { value: T, error: un
 Combines `toResult` and `unwrapResult` into one step: runs a function or awaits a promise, and returns `{ value, error }`.
 
 ```ts
-declare function tryCatch<T, E = unknown>(fn: () => T): { value: T, error: undefined } | { value: undefined, error: E }
-declare function tryCatch<T, E = unknown>(promise: Promise<T>): Promise<{ value: T, error: undefined } | { value: undefined, error: E }>
+declare function tryCatch<T, E = unknown>(
+  fn: () => T,
+): { value: T; error: undefined } | { value: undefined; error: E }
+declare function tryCatch<T, E = unknown>(
+  promise: Promise<T>,
+): Promise<{ value: T; error: undefined } | { value: undefined; error: E }>
 ```
 
 As with `toResult`, a function that returns a promise throws a `TypeError` – pass the promise itself.
@@ -874,7 +882,9 @@ As with `toResult`, a function that returns a promise throws a `TypeError` – p
 const { value, error } = tryCatch(() => JSON.parse('{"foo":"bar"}'))
 
 // Asynchronous
-const { value: data, error: fetchError } = await tryCatch(fetch('https://api.example.com').then(r => r.json()))
+const { value: data, error: fetchError } = await tryCatch(
+  fetch('https://api.example.com').then((r) => r.json()),
+)
 ```
 
 ### String
@@ -889,7 +899,7 @@ A placeholder with no matching variable is left as its own key, unless you pass 
 declare function template(
   str: string,
   variables: Record<string | number, any>,
-  fallback?: string | ((key: string) => string)
+  fallback?: string | ((key: string) => string),
 ): string
 ```
 

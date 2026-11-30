@@ -67,8 +67,7 @@ export function createEmitter<Events extends Record<EventType, any>>(
 
       if (handlers) {
         handlers.push(handler)
-      }
-      else {
+      } else {
         events.set(type, [handler] as EventHandlerList<Events[keyof Events]>)
       }
     },
@@ -90,8 +89,7 @@ export function createEmitter<Events extends Record<EventType, any>>(
       if (handlers) {
         if (handler) {
           handlers.splice(handlers.indexOf(handler) >>> 0, 1)
-        }
-        else {
+        } else {
           events.set(type, [])
         }
       }

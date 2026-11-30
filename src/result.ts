@@ -2,8 +2,14 @@
 
 export type Result<T, E> = Ok<T, E> | Err<T, E>
 
-export interface OkData<T> { value: T, error: undefined }
-export interface ErrData<E> { value: undefined, error: E }
+export interface OkData<T> {
+  value: T
+  error: undefined
+}
+export interface ErrData<E> {
+  value: undefined
+  error: E
+}
 export type ResultData<T, E> = OkData<T> | ErrData<E>
 
 // #endregion
@@ -51,7 +57,7 @@ export class Ok<T, E = never> {
     return this.value
   }
 
-  match<R>(handlers: { ok: (value: T) => R, err: (error: E) => R }): R {
+  match<R>(handlers: { ok: (value: T) => R; err: (error: E) => R }): R {
     return handlers.ok(this.value)
   }
 }
@@ -97,7 +103,7 @@ export class Err<T, E> {
     return fallback
   }
 
-  match<R>(handlers: { ok: (value: T) => R, err: (error: E) => R }): R {
+  match<R>(handlers: { ok: (value: T) => R; err: (error: E) => R }): R {
     return handlers.err(this.error)
   }
 }
@@ -132,7 +138,9 @@ export function err<T = never, E = unknown>(error: E): Err<T, E> {
  */
 export function toResult<T, E = unknown>(fn: () => T): Result<T, E>
 export function toResult<T, E = unknown>(promise: Promise<T>): Promise<Result<T, E>>
-export function toResult<T, E = unknown>(fnOrPromise: (() => T) | Promise<T>): Result<T, E> | Promise<Result<T, E>> {
+export function toResult<T, E = unknown>(
+  fnOrPromise: (() => T) | Promise<T>,
+): Result<T, E> | Promise<Result<T, E>> {
   if (fnOrPromise instanceof Promise) {
     return fnOrPromise.then(ok, err as (error: unknown) => Err<T, E>)
   }
@@ -140,13 +148,14 @@ export function toResult<T, E = unknown>(fnOrPromise: (() => T) | Promise<T>): R
   let value: T
   try {
     value = fnOrPromise()
-  }
-  catch (error) {
+  } catch (error) {
     return err(error as E)
   }
 
   if (value instanceof Promise) {
-    throw new TypeError('[toResult] The function returned a promise. Pass the promise itself instead, e.g. toResult(fn())')
+    throw new TypeError(
+      '[toResult] The function returned a promise. Pass the promise itself instead, e.g. toResult(fn())',
+    )
   }
 
   return ok(value)
@@ -162,9 +171,7 @@ export function unwrapResult<T, E>(result: Result<T, E>): ResultData<T, E> {
 }
 
 export function tryCatch<T, E = unknown>(fn: () => T): ResultData<T, E>
-export function tryCatch<T, E = unknown>(
-  promise: Promise<T>,
-): Promise<ResultData<T, E>>
+export function tryCatch<T, E = unknown>(promise: Promise<T>): Promise<ResultData<T, E>>
 export function tryCatch<T, E = unknown>(
   fnOrPromise: (() => T) | Promise<T>,
 ): ResultData<T, E> | Promise<ResultData<T, E>> {

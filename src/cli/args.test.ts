@@ -5,20 +5,20 @@ import { defineCommand } from './command'
 import { ArgumentError } from './errors'
 
 const buildArgs = {
-  'file': { type: 'positional', required: true },
+  file: { type: 'positional', required: true },
   'out-dir': { type: 'string', alias: 'd' },
-  'watch': { type: 'boolean', alias: 'w' },
-  'name': { type: 'string', default: 'plugin' },
+  watch: { type: 'boolean', alias: 'w' },
+  name: { type: 'string', default: 'plugin' },
 } as const
 
 describe('parseArgs', () => {
   it('binds positionals and options by name', () => {
     expect(parseArgs(['src/index.js', '-d', 'out', '--watch'], buildArgs)).toEqual({
-      '_': ['src/index.js'],
-      'file': 'src/index.js',
+      _: ['src/index.js'],
+      file: 'src/index.js',
       'out-dir': 'out',
-      'watch': true,
-      'name': 'plugin',
+      watch: true,
+      name: 'plugin',
     })
   })
 
@@ -33,7 +33,9 @@ describe('parseArgs', () => {
   })
 
   it('types every key of a plain ArgsDef as string | boolean | undefined', () => {
-    expectTypeOf(parseArgs([], {} as ArgsDef).anything).toEqualTypeOf<string | boolean | undefined>()
+    expectTypeOf(parseArgs([], {} as ArgsDef).anything).toEqualTypeOf<
+      string | boolean | undefined
+    >()
   })
 
   it('reads an absent --watch as false', () => {
@@ -68,7 +70,9 @@ describe('parseArgs', () => {
   })
 
   it('rejects an undeclared --wtach', () => {
-    expect(() => parseArgs(['src/index.js', '--wtach'], buildArgs)).toThrow('Unknown option \'--wtach\'')
+    expect(() => parseArgs(['src/index.js', '--wtach'], buildArgs)).toThrow(
+      "Unknown option '--wtach'",
+    )
   })
 
   it('rejects a missing required file by the name FILE', () => {
@@ -76,9 +80,11 @@ describe('parseArgs', () => {
   })
 
   it('rejects a missing required --token', () => {
-    expect(() => parseArgs([], {
-      token: { type: 'string', required: true },
-    })).toThrow('Missing required argument: --token')
+    expect(() =>
+      parseArgs([], {
+        token: { type: 'string', required: true },
+      }),
+    ).toThrow('Missing required argument: --token')
   })
 
   it('rejects b.js as an extra positional', () => {
@@ -118,13 +124,15 @@ describe('enum', () => {
   })
 
   it('types an enum declared inline as the union of its options', () => {
-    expectTypeOf(parseArgs([], {
-      format: {
-        type: 'enum',
-        options: ['json', 'text'],
-        default: 'text',
-      },
-    }).format).toEqualTypeOf<'json' | 'text'>()
+    expectTypeOf(
+      parseArgs([], {
+        format: {
+          type: 'enum',
+          options: ['json', 'text'],
+          default: 'text',
+        },
+      }).format,
+    ).toEqualTypeOf<'json' | 'text'>()
 
     defineCommand({
       args: {
@@ -162,24 +170,27 @@ describe('enum', () => {
   })
 
   it('rejects a default outside the options as a defect, not an ArgumentError', () => {
-    const parse = (): unknown => parseArgs([], {
-      format: {
-        type: 'enum',
-        options: ['json'],
-        default: 'yaml',
-      },
-    })
+    const parse = (): unknown =>
+      parseArgs([], {
+        format: {
+          type: 'enum',
+          options: ['json'],
+          default: 'yaml',
+        },
+      })
 
     expect(parse).toThrow('The default of --format, "yaml", is not one of: json')
     expect(parse).not.toThrow(ArgumentError)
   })
 
   it('reads -1 as the value of --level', () => {
-    expect(parseArgs(['--level', '-1'], {
-      level: {
-        type: 'enum',
-        options: ['-1', '0'],
-      },
-    }).level).toBe('-1')
+    expect(
+      parseArgs(['--level', '-1'], {
+        level: {
+          type: 'enum',
+          options: ['-1', '0'],
+        },
+      }).level,
+    ).toBe('-1')
   })
 })

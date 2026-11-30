@@ -3,7 +3,10 @@ import { getReducedSize } from './size'
 
 describe('getReducedSize', () => {
   it('scales the longer side of a landscape size down to maxDimension', () => {
-    expect(getReducedSize({ width: 4000, height: 3000 }, 2048)).toEqual({ width: 2048, height: 1536 })
+    expect(getReducedSize({ width: 4000, height: 3000 }, 2048)).toEqual({
+      width: 2048,
+      height: 1536,
+    })
   })
 
   it.each([
