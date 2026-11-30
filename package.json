@@ -96,6 +96,8 @@
     "build": "tsdown",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "test": "vitest",
     "test:types": "tsc --noEmit",
     "release": "bumpp"
@@ -114,6 +116,7 @@
     "bumpp": "^12.3.0",
     "eslint": "^10.14.0",
     "eslint-flat-config-utils": "^3.2.0",
+    "oxfmt": "^0.80.0",
     "tsdown": "^0.23.7",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
