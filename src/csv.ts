@@ -549,15 +549,13 @@ export async function* parseCSVStream<Header extends string>(
 
   for await (const chunk of chunks) {
     parser.push(chunk)
-    while (queue.length > 0) {
-      yield queue.shift()!
-    }
+    // `yield*` over an array would answer a caller's `throw()` with a `TypeError`.
+    for (const row of queue) yield row
+    queue.length = 0
   }
 
   parser.finish()
-  while (queue.length > 0) {
-    yield queue.shift()!
-  }
+  for (const row of queue) yield row
 }
 
 // #endregion

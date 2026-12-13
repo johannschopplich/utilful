@@ -499,6 +499,14 @@ describe('parseCSVStream', () => {
     expect(await collect(parseCSVStream(chunks))).toEqual([{ a: 'x"y' }])
   })
 
+  it('rejects with the error passed to throw()', async () => {
+    const rows = parseCSVStream(['a\n1\n2\n'])[Symbol.asyncIterator]() as AsyncGenerator
+    const error = new Error('Stopped')
+    await rows.next()
+
+    await expect(rows.throw(error)).rejects.toBe(error)
+  })
+
   it('yields the same rows at every chunk split point', async () => {
     const csv = 'name,note\r\n"John ""JJ""","line1\nline2"\r\nJane, plain '
 
